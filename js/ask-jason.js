@@ -1,7 +1,8 @@
 // ask-jason.js: the "Ask Jason" box on VDPs (2026-11-28).
 // A shopper's question about the car goes to Jason by email (bestest-leads Worker, POST /ask);
-// he replies himself. Sits right under the green "why it's on Bestest" panel (#bst-about-block)
-// and takes over its grey founder line, so the KBB credential appears once on the page.
+// he replies himself. Sits just above the similar-cars rows, sized like the 700px cards above it
+// (v2 11/28, Jason: "seems bigger than everything else"). Hides the green panel's grey founder line
+// (shown on likely-sold pages) so the KBB credential appears once.
 // The example question pairs the model with its key rival (RIVALS, drafted 11/28, Jason to redline;
 // source list: Bestest Project Folder/staged/ask-jason-rivals-2026-11-28.csv).
 // "Ask the dealer" clicks the existing dealer CTA, so lead-form.js opens its own form.
@@ -11,7 +12,7 @@
   'use strict';
   var ENDPOINT = ((typeof window.BS_LEADS_URL === 'string' && window.BS_LEADS_URL) ||
     'https://bestest-leads.sweet-paper-5a21.workers.dev').replace(/\/+$/, '') + '/ask';
-  var HEADSHOT = 'https://cdn.prod.website-files.com/69b85a00ef6f024daf996304/6a7e0645fce29258ea8ace96_ja-profile-blue-larger.jpeg';
+  var HEADSHOT = 'https://cdn.prod.website-files.com/69b859ffef6f024daf9962a7/6af780fee064d45e0a481ce2_ja-headshot-circle-160.webp'; // floating-head cutout, same as the site's founder quote
   var RIVALS = {"Honda Civic":"Toyota Corolla","Kia Forte":"Hyundai Elantra","Toyota Corolla":"Honda Civic","Hyundai Elantra":"Toyota Corolla","Mazda Mazda3":"Honda Civic","Toyota Prius":"Hyundai Elantra Hybrid","Subaru Impreza":"Mazda3","Honda Civic Hatchback":"Mazda3","Kia K4":"Hyundai Elantra","Honda CR-V":"Toyota RAV4","Toyota RAV4":"Honda CR-V","Mazda CX-5":"Honda CR-V","Hyundai Tucson":"Honda CR-V","Kia Sportage":"Hyundai Tucson","Mazda CX-50":"Subaru Forester","Subaru Forester":"Toyota RAV4","Toyota Tacoma":"Chevrolet Colorado","Ford Maverick":"Hyundai Santa Cruz","Honda Ridgeline":"Toyota Tacoma","Tesla Model Y":"Hyundai Ioniq 5","Hyundai Ioniq 5":"Tesla Model Y","Tesla Model 3":"Hyundai Ioniq 6","Ford Mustang Mach-E":"Tesla Model Y","Kia EV6":"Hyundai Ioniq 5","Kia EV9":"Rivian R1S","BMW iX":"Audi Q8 e-tron","Porsche Taycan":"Tesla Model S","Hyundai Ioniq 6":"Tesla Model 3","Kia Niro EV":"Hyundai Kona Electric","Tesla Model S":"Porsche Taycan","BMW i5":"Mercedes-Benz EQE","Ford F-150 Lightning":"Rivian R1T","Audi e-tron GT":"Porsche Taycan","BMW i7":"Mercedes-Benz EQS","Genesis GV60":"Audi Q4 e-tron","Chevrolet Equinox EV":"Tesla Model Y","Hyundai IONIQ 9":"Kia EV9","Hyundai Kona EV":"Kia Niro EV","Rivian R2":"Tesla Model Y","Subaru Trailseeker":"Toyota bZ Woodland","Subaru Uncharted":"Toyota C-HR","Toyota bZ":"Tesla Model Y","Ford Expedition":"Chevrolet Tahoe","Chevrolet Tahoe":"Ford Expedition","GMC Yukon":"Chevrolet Tahoe","Chevrolet Suburban":"Ford Expedition Max","GMC Yukon XL":"Chevrolet Suburban","Toyota Land Cruiser (200 Series)":"Lexus LX","Ford F-150":"Chevrolet Silverado 1500","Ram 1500":"Ford F-150","Chevrolet Silverado 1500":"Ford F-150","GMC Sierra 1500":"Ram 1500","Toyota Tundra":"Ford F-150","BMW X3":"Mercedes-Benz GLC","Mercedes-Benz GLC":"BMW X3","Audi Q5":"BMW X3","Lexus NX":"Acura RDX","Acura RDX":"Lexus NX","Porsche Macan":"BMW X3","Genesis GV70":"Mercedes-Benz GLC","Porsche Panamera":"BMW 8 Series Gran Coupe","Mercedes-Benz S-Class":"BMW 7 Series","Genesis G90":"Mercedes-Benz S-Class","BMW 7 Series":"Mercedes-Benz S-Class","BMW 8 Series":"Porsche Panamera","Lexus LS":"Genesis G90","BMW X7":"Mercedes-Benz GLS","Lincoln Navigator":"Cadillac Escalade","Lexus LX":"Land Rover Range Rover","Cadillac Escalade":"Lincoln Navigator","Mercedes-Benz E-Class":"BMW 5 Series","BMW 5 Series":"Mercedes-Benz E-Class","Lexus ES":"Genesis G80","Audi A6":"BMW 5 Series","Acura TLX":"Lexus ES","Genesis G80":"Mercedes-Benz E-Class","Mercedes-Benz CLE":"BMW 4 Series","Lexus RX":"Acura MDX","BMW X5":"Mercedes-Benz GLE","Acura MDX":"Lexus RX","Audi Q7":"BMW X5","Lexus GX":"Land Rover Defender","Audi Q8":"BMW X6","Genesis GV80":"BMW X5","Lexus TX":"Acura MDX","BMW 3 Series":"Mercedes-Benz C-Class","BMW 4 Series":"Audi A5","Acura Integra":"Honda Civic Si","Audi A4":"BMW 3 Series","Audi A5":"BMW 4 Series","Lexus IS":"BMW 3 Series","BMW 2 Series":"Audi A3","Genesis G70":"BMW 3 Series","Audi A3":"Mercedes-Benz CLA","Audi Q3":"BMW X1","BMW X1":"Audi Q3","Acura ADX":"Lexus UX","Lexus UX":"Audi Q3","Honda Pilot":"Toyota Highlander","Hyundai Santa Fe":"Kia Sorento","Hyundai Palisade":"Kia Telluride","Toyota 4Runner":"Ford Bronco","Subaru Outback":"Subaru Forester","Toyota Highlander":"Honda Pilot","Honda Passport":"Toyota 4Runner","Kia Sorento":"Hyundai Santa Fe","Toyota Land Cruiser":"Lexus GX","Kia Telluride":"Hyundai Palisade","Toyota Crown Signia":"Lexus RX","Toyota Grand Highlander":"Kia Telluride","Honda Accord":"Toyota Camry","Toyota Camry":"Honda Accord","Kia K5":"Honda Accord","Toyota Crown":"Lexus ES","Hyundai Sonata":"Toyota Camry","Honda Odyssey":"Toyota Sienna","Toyota Sienna":"Honda Odyssey","Kia Carnival":"Toyota Sienna","Mazda CX-30":"Subaru Crosstrek","Honda HR-V":"Toyota Corolla Cross","Hyundai Kona":"Kia Seltos","Toyota Corolla Cross":"Honda HR-V","Subaru Crosstrek":"Mazda CX-30","Kia Niro":"Toyota Corolla Cross Hybrid","Kia Soul":"Nissan Kicks","Nissan Kicks":"Kia Soul","Kia Seltos":"Hyundai Kona"};
 
   function displayName(make, model) {
@@ -36,26 +37,27 @@
   }
 
   var CSS =
-    '.bstaj{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;margin:18px 0 0;padding:20px;border:1px solid #e3e7ec;border-radius:14px;background:#fff;color:#0e1523;text-align:left;}' +
+    '.bstaj{max-width:700px;margin:0 0 32px;padding:18px 22px;border:1px solid #e3e7e4;border-radius:14px;background:#fff;color:#1a1a1a;text-align:left;}' +
     '.bstaj,.bstaj *{font-family:"Montserrat Self",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;box-sizing:border-box;}' +
-    '.bstaj-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#cfe3d6;display:block;}' +
-    '.bstaj-eyebrow{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#217b49;line-height:1.3;}' +
-    '.bstaj h3.bstaj-h{margin:0 0 6px;font-size:19px;font-weight:700;line-height:1.3;color:#0e1523;letter-spacing:0;}' +
-    '.bstaj p.bstaj-lede{margin:0 0 14px;font-size:15px;line-height:1.55;color:#2b3442;}' +
-    '.bstaj-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;}' +
-    '.bstaj-fields textarea{grid-column:1/-1;min-height:92px;resize:vertical;}' +
-    '.bstaj input,.bstaj textarea{width:100%;margin:0;padding:10px 12px;font-size:15px;line-height:1.4;color:#0e1523;background:#fff;border:1px solid #cfd5dc;border-radius:8px;box-shadow:none;}' +
+    '.bstaj-top{display:flex;align-items:center;gap:12px;margin:0 0 8px;}' +
+    '.bstaj-photo{width:44px;height:44px;flex:none;display:block;}' +
+    '.bstaj-eyebrow{margin:0 0 2px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#217b49;line-height:1.3;}' +
+    '.bstaj h2.bstaj-h{margin:0;font-size:17px;font-weight:800;line-height:1.3;color:#1a1a1a;letter-spacing:0;}' +
+    '.bstaj p.bstaj-lede{margin:0 0 12px;font-size:14px;line-height:1.55;color:#3b4a42;}' +
+    '.bstaj-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;}' +
+    '.bstaj-fields textarea{grid-column:1/-1;height:64px;min-height:64px;resize:vertical;}' +
+    '.bstaj input,.bstaj textarea{width:100%;margin:0;padding:8px 11px;font-size:14px;line-height:1.4;color:#1a1a1a;background:#fff;border:1px solid #cfd5dc;border-radius:8px;box-shadow:none;}' +
     '.bstaj input:focus,.bstaj textarea:focus{outline:2px solid #217b49;outline-offset:0;border-color:#217b49;}' +
     '.bstaj-hp{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0!important;}' +
-    '.bstaj-send{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;margin-top:12px;}' +
-    '.bstaj-btn{margin:0;padding:11px 20px;font-size:15px;font-weight:700;line-height:1.2;color:#fff;background:#217b49;border:0;border-radius:8px;cursor:pointer;}' +
+    '.bstaj-send{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:10px;}' +
+    '.bstaj-btn{margin:0;padding:9px 16px;font-size:14px;font-weight:700;line-height:1.2;color:#fff;background:#217b49;border:0;border-radius:8px;cursor:pointer;}' +
     '.bstaj-btn:hover{background:#155539;}.bstaj-btn[disabled]{opacity:.6;cursor:default;}' +
-    '.bstaj-dealer{padding:0;margin:0;border:0;background:none;font-size:14px;font-weight:600;color:#217b49;cursor:pointer;text-align:left;}' +
+    '.bstaj-dealer{padding:0;margin:0;border:0;background:none;font-size:13px;font-weight:600;color:#217b49;cursor:pointer;text-align:left;}' +
     '.bstaj-dealer:hover{text-decoration:underline;}' +
-    '.bstaj p.bstaj-fine{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:#5b6472;}' +
-    '.bstaj p.bstaj-err{margin:10px 0 0;font-size:13.5px;color:#b42318;}' +
-    '.bstaj-done p{margin:6px 0 0;font-size:15px;line-height:1.55;color:#2b3442;}' +
-    '@media (max-width:640px){.bstaj{grid-template-columns:1fr;gap:12px;padding:16px;}.bstaj-photo{width:56px;height:56px;}.bstaj-fields{grid-template-columns:1fr;}}';
+    '.bstaj p.bstaj-fine{margin:8px 0 0;font-size:12px;line-height:1.5;color:#6b7a72;}' +
+    '.bstaj p.bstaj-err{margin:8px 0 0;font-size:13px;color:#b42318;}' +
+    '.bstaj-done p{margin:4px 0 0;font-size:14px;line-height:1.55;color:#3b4a42;}' +
+    '@media (max-width:640px){.bstaj{padding:16px 16px;margin-bottom:24px;}.bstaj-fields{grid-template-columns:1fr;}}';
 
   function build(vin, about) {
     var d = vin.dataset || {};
@@ -78,33 +80,38 @@
     box.id = 'bst-ask-jason';
     box.setAttribute('aria-label', 'Ask Jason');
     box.innerHTML =
-      '<img class="bstaj-photo" src="' + HEADSHOT + '" alt="Jason Allan" width="72" height="72" loading="lazy" decoding="async">' +
-      '<div>' +
-        '<form class="bstaj-form" novalidate>' +
-          '<p class="bstaj-eyebrow">Ask Jason</p>' +
-          '<h3 class="bstaj-h">Have a question about the ' + esc(name) + '?</h3>' +
-          '<p class="bstaj-lede">Send it to me. I’m Jason Allan, Bestest’s founder and the former head of vehicle reviews and ratings at Kelley Blue Book. I’ve driven this generation ' + esc(name) + ', and I answer every question myself, by email.</p>' +
-          '<div class="bstaj-fields">' +
-            '<textarea name="question" aria-label="Your question" placeholder="' + esc(example) + '" maxlength="2000" required></textarea>' +
-            '<input name="first_name" aria-label="First name" placeholder="First name" autocomplete="given-name" maxlength="60" required>' +
-            '<input name="email" type="email" aria-label="Email" placeholder="Email" autocomplete="email" maxlength="200" required>' +
-            '<input name="company" class="bstaj-hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-          '</div>' +
-          '<div class="bstaj-send">' +
-            '<button type="submit" class="bstaj-btn">Send to Jason</button>' +
-            '<button type="button" class="bstaj-dealer" hidden>Want to know if this one’s still available? Ask the dealer →</button>' +
-          '</div>' +
-          '<p class="bstaj-err" role="alert" hidden></p>' +
-          '<p class="bstaj-fine">Your question goes to me, not the dealer.</p>' +
-        '</form>' +
-        '<div class="bstaj-done" hidden aria-live="polite">' +
-          '<p class="bstaj-eyebrow">Ask Jason</p>' +
-          '<h3 class="bstaj-h"></h3>' +
-          '<p></p>' +
+      '<form class="bstaj-form" novalidate>' +
+        '<div class="bstaj-top">' +
+          '<img class="bstaj-photo" src="' + HEADSHOT + '" alt="Jason Allan" width="44" height="44" loading="lazy" decoding="async">' +
+          '<div><p class="bstaj-eyebrow">Ask Jason</p>' +
+          '<h2 class="bstaj-h">Have a question about the ' + esc(name) + '?</h2></div>' +
         '</div>' +
+        '<p class="bstaj-lede">Send it to me. I\u2019m Jason Allan, Bestest\u2019s founder and the former head of vehicle reviews and ratings at Kelley Blue Book. I\u2019ve driven this generation ' + esc(name) + ', and I answer every question myself, by email.</p>' +
+        '<div class="bstaj-fields">' +
+          '<textarea name="question" aria-label="Your question" placeholder="' + esc(example) + '" maxlength="2000" required></textarea>' +
+          '<input name="first_name" aria-label="First name" placeholder="First name" autocomplete="given-name" maxlength="60" required>' +
+          '<input name="email" type="email" aria-label="Email" placeholder="Email" autocomplete="email" maxlength="200" required>' +
+          '<input name="company" class="bstaj-hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+        '</div>' +
+        '<div class="bstaj-send">' +
+          '<button type="submit" class="bstaj-btn">Send to Jason</button>' +
+          '<button type="button" class="bstaj-dealer" hidden>Want to know if this one\u2019s still available? Ask the dealer \u2192</button>' +
+        '</div>' +
+        '<p class="bstaj-err" role="alert" hidden></p>' +
+        '<p class="bstaj-fine">Your question goes to me, not the dealer.</p>' +
+      '</form>' +
+      '<div class="bstaj-done" hidden aria-live="polite">' +
+        '<div class="bstaj-top">' +
+          '<img class="bstaj-photo" src="' + HEADSHOT + '" alt="" width="44" height="44" loading="lazy" decoding="async">' +
+          '<div><p class="bstaj-eyebrow">Ask Jason</p><h2 class="bstaj-h"></h2></div>' +
+        '</div>' +
+        '<p></p>' +
       '</div>';
 
-    about.parentNode.insertBefore(box, about.nextSibling);
+    // Just above the similar-cars rows; falls back to after the green panel.
+    var anchor = document.getElementById('bst-same-model-section') || document.getElementById('bst-same-segment-section');
+    if (anchor) anchor.parentNode.insertBefore(box, anchor);
+    else about.parentNode.insertBefore(box, about.nextSibling);
     var founder = about.querySelector('.bst-about-founder');
     if (founder) founder.style.display = 'none';
 
@@ -158,8 +165,8 @@
       }).then(function () {
         clearTimeout(timer);
         var done = box.querySelector('.bstaj-done');
-        done.querySelector('h3').textContent = 'Got it, ' + fn + '.';
-        done.querySelector('p:last-child').textContent = 'Your question is in my inbox. I’ll reply to ' + em + ' myself.';
+        done.querySelector('h2').textContent = 'Got it, ' + fn + '.';
+        done.querySelector(':scope > p').textContent = 'Your question is in my inbox. I’ll reply to ' + em + ' myself.';
         form.hidden = true; done.hidden = false;
         track('ask_jason_submit', { vin: d.vin || '', model: name, had_rival_example: !!rival });
       }).catch(function (ex) {
@@ -180,7 +187,9 @@
     var n = 0;
     (function wait() {
       var about = document.getElementById('bst-about-block');
-      if (about) { build(vin, about); return; }
+      var rows = document.getElementById('bst-same-model-section') || document.getElementById('bst-same-segment-section');
+      // Wait up to ~3 s for the similar-cars rows too (they're the anchor); then settle for the panel.
+      if (about && (rows || n >= 12)) { build(vin, about); return; }
       if (++n < 40) setTimeout(wait, 250);
     })();
   }
