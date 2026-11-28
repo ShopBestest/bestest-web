@@ -1535,8 +1535,8 @@
         + '</style>'
         + '<figure class="bstb-fq"><div class="bstb-fq-mark" aria-hidden="true">&ldquo;</div>'
         + '<blockquote><p>If it&rsquo;s not on Bestest, just do your homework.</p></blockquote>'
-        + '<figcaption><img src="https://cdn.prod.website-files.com/69b859ffef6f024daf9962a7/6af780fee064d45e0a481ce2_ja-headshot-circle-160.webp" alt="Jason Allan" width="36" height="36" loading="lazy">'
-        + '<span><b>Jason Allan</b>, Bestest founder</span></figcaption></figure>';
+        /* 11/28 (Jason): no headshot here; the Ask Jason box above the similar cars carries the only photo. */
+        + '<figcaption><span><b>Jason Allan</b>, Bestest founder</span></figcaption></figure>';
       var html = '';
       /* 11/11 (Jason): the served dealer group (name, link, city and county) heads this note when the page has
          one, and the note itself drops its "For sale at" opener so the store is named once. */
