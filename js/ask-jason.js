@@ -115,6 +115,21 @@
     var founder = about.querySelector('.bst-about-founder');
     if (founder) founder.style.display = 'none';
 
+    // Tighten the gap above the box (Jason 11/28): the page's end-of-section spacer plus the last
+    // card's margin left ~72px. Pull the box up so it sits ~32px under the nearest visible card.
+    function tighten() {
+      box.style.marginTop = '0px';
+      var top = box.getBoundingClientRect().top, lowest = null;
+      var els = document.querySelectorAll('.bstb-card, #bst-about-block, .bst-facts');
+      for (var i = 0; i < els.length; i++) {
+        var r = els[i].getBoundingClientRect();
+        if (r.height > 0 && r.bottom <= top + 1 && (lowest === null || r.bottom > lowest)) lowest = r.bottom;
+      }
+      if (lowest !== null && top - lowest > 32 && top - lowest < 200) box.style.marginTop = -Math.round(top - lowest - 32) + 'px';
+    }
+    tighten();
+    if (document.readyState !== 'complete') window.addEventListener('load', tighten);
+
     var form = box.querySelector('form'), err = box.querySelector('.bstaj-err');
     var btn = box.querySelector('.bstaj-btn'), dealerBtn = box.querySelector('.bstaj-dealer');
     var shownAt = Date.now(), started = false;
