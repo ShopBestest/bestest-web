@@ -1277,6 +1277,22 @@
       return sec;
     }
 
+    /* 11/28: the reliability sentence (mock v8's "Reliability" row), served in .bst-vdp-body as the "reliability"
+       section only for models on Bestest's hand-kept tag list (pipeline reliability_tags.py, off until
+       VDP_RELIABILITY_TAGS=1). The claim leads in bold; the line saying how Bestest ranks reliability follows in grey. */
+    function mReliability(b, nodes) {
+      var r = b.bestest.reliability;
+      if (!r || !r.text || !nodes || !nodes.length) return null;
+      var sec = section('bstb-reliability', nodes);
+      sec.querySelector('h2').className = 'bstb-h2s';
+      var p = sec.querySelector('p');
+      if (p && p.textContent.indexOf(r.text) === 0) {
+        var rest = p.textContent.slice(r.text.length).trim();
+        p.innerHTML = '<strong>' + escapeHtml(r.text) + '</strong>' + (rest ? ' <span style="color:#6b7280">' + escapeHtml(rest) + '</span>' : '');
+      }
+      return sec;
+    }
+
     /* 11/28: "{N} awards for the {year} {make} {model}" (rulings EDITORIAL-NOTES 11/27, layout mock-vdp-awards9-tight.html).
        Served in .bst-vdp-body as the "awards" section only where every award is confirmed for this car's model year and
        version: an h2 with the count, then one li per award ("<strong>name</strong>, year line"). Every award shows; none
@@ -1556,6 +1572,7 @@
         putBefore(mWarranty(secs.warranty), firstH3 || qs);
         putBefore(mTake(secs.take), firstH3 || qs);
         var bars = mBars(b);
+        putBefore(mReliability(b, secs.reliability), qs);      // just ahead of the chart whose Reliability bar it explains
         if (bars) { putBefore(bars, qs); fitBarLabels(bars); }
         putBefore(mAwards(secs.awards), qs);     // right after the chart, as in the mock
         /* 11/27 (Jason, locked mock v8): the gold made-the-cut card is the last thing before the rows of other
@@ -1568,10 +1585,12 @@
         });
         var bars = mBars(b);
         if (bars) { about.insertAdjacentElement('afterend', bars); fitBarLabels(bars); }
+        var rel = mReliability(b, secs.reliability);
+        if (rel) about.insertAdjacentElement('afterend', rel);
         var aw = mAwards(secs.awards);
-        if (aw) (bars || about).insertAdjacentElement('afterend', aw);
+        if (aw) (bars || rel || about).insertAdjacentElement('afterend', aw);
         var cut = mFunnel(b, secs.funnel);
-        if (cut) (aw || bars || about).insertAdjacentElement('afterend', cut);
+        if (cut) (aw || bars || rel || about).insertAdjacentElement('afterend', cut);
         // the generic three-bullet card (no bespoke trim/model text) repeats the funnel, so it goes
         if (about.querySelector('.bst-about-bullets') && secs.funnel) about.style.display = 'none';
       }
