@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Jason harness</title>
+<style>
+  body{margin:0;background:#fff;color:#0e1523;font:15px/1.55 -apple-system,Helvetica,Arial,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:24px 16px}
+  #bst-about-block{background:#eef6f0;border-radius:12px;padding:16px 18px;font-size:14px;color:#3d4a3f}
+  .bst-about-founder{font-size:13px;color:#5b6472;margin-top:10px}
+  #bst-main-cta{display:inline-block;margin:0 0 16px;background:#217b49;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none}
+</style>
+<script>
+  // Harness only: fake the Worker so nothing leaves the page. ?fail=1 shows the error path.
+  window.__posts = [];
+  window.fetch = function (url, opts) {
+    window.__posts.push({ url: url, body: JSON.parse(opts.body) });
+    var fail = /fail=1/.test(location.search);
+    return new Promise(function (res) { setTimeout(function () {
+      res({ ok: !fail, status: fail ? 502 : 200, json: function () { return Promise.resolve(fail ? { ok: false, error: 'airtable' } : { ok: true, ref: 'ask:test' }); } });
+    }, 300); });
+  };
+  document.addEventListener('click', function (e) { if (e.target.id === 'bst-main-cta') { e.preventDefault(); window.__dealerClicked = true; } });
+</script>
+</head>
+<body>
+<div class="wrap">
+  <a id="bst-main-cta" href="#">Ask if it's still available</a>
+  <div id="bst-vin-data" data-vin="7SAYGDEE9PF623321" data-make="Tesla" data-model="Model Y" data-year="2023" data-trim="Long Range"
+       data-price="33800" data-body-type="SUV" data-dealer-name="Tesla Irvine" data-is-certified="true"></div>
+  <div id="bst-about-block">
+    <div class="bst-about-h1"><b>Approved dealer</b> Every Bestest listing comes from a factory-authorized dealership in Orange County.</div>
+    <div class="bst-about-bullets"><b>Qualified listing</b> Three to five years old is the sweet spot.</div>
+    <div class="bst-about-founder">Bestest was founded by the former head of vehicle reviews and ratings at Kelley Blue Book and Autotrader.</div>
+  </div>
+  <p style="color:#9aa3ae;font-size:13px;margin-top:24px">(Similar cars row would be here.)</p>
+</div>
+<script src="../js/ask-jason.js"></script>
+</body>
+</html>
