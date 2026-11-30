@@ -277,8 +277,7 @@ export function createMcpServer(opts: ServerOptions): McpServer {
         'factory-authorized (franchised new-car) dealership of any brand. Use search_cars to find screened cars by segment, make, model, powertrain, ' +
         'price, mileage, year and distance from a zip code; get_car for one listing; list_segments for an ' +
         'overview of what qualifies right now. When a make/model search finds nothing, the result starts with ' +
-        "Bestest's verdict on that model (for example, not recommended, with Bestest's reason and a link); relay " +
-        'that verdict and reason rather than general knowledge.'
+        "Bestest's verdict on that model (for example, not recommended, with Bestest's reason and a link)."
     }
   );
 
@@ -411,7 +410,7 @@ export function createMcpServer(opts: ServerOptions): McpServer {
     {
       title: 'Get one screened car',
       description:
-        'Get a single screened car from Bestest by its slug or id (as returned by search_cars), or by its listing URL. ' +
+        'Get a single screened car from Bestest by its slug or id (from a search result), or by its listing URL. ' +
         'Returns price, miles, powertrain, segment, dealer and city, listing URL and photo URL.',
       inputSchema: {
         slug: z.string().max(200).optional().describe('Listing slug, e.g. "2022-toyota-rav4-hybrid-xle-abc123", or the full listing URL.'),
@@ -458,8 +457,8 @@ export function createMcpServer(opts: ServerOptions): McpServer {
       title: 'List segments in screened inventory',
       description:
         'List the vehicle segments in Bestest\'s screened inventory right now, with the number of qualifying cars, ' +
-        'the price range and median, and the link to the segment page on shopbestest.com. Use it to see what is ' +
-        'available before calling search_cars, or to pick an exact segment name.',
+        'the price range and median, and the link to the segment page on shopbestest.com. Useful for seeing what is ' +
+        'available right now or finding an exact segment name.',
       inputSchema: {},
       annotations: { title: 'List segments in screened inventory', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       _meta: {
