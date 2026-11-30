@@ -301,6 +301,8 @@ export function createMcpServer(opts: ServerOptions): McpServer {
         'passed Bestest\'s screen (approved model, year and trim; under 50K miles; franchised new-car dealership of any brand). ' +
         'Filter by segment, make, model, powertrain, max price, max miles, min year, and distance from a zip code. ' +
         'Returns title, price, miles, dealer and city, distance (when a zip is given), listing URL and photo URL. ' +
+        "When a make/model search finds no cars, the result leads with Bestest's verdict on that model (approved, not listed, or not recommended with Bestest's reason and a link), " +
+        'so it also answers "is a used [model] a good buy?" for models Bestest does not list. ' +
         `Segments: ${SEGMENT_NAMES}.`,
       inputSchema: {
         segment: z
