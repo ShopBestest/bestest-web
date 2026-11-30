@@ -1420,6 +1420,49 @@
       return sec;
     }
 
+    /* 11/30: the Bestest resale check (Jason: "just one big number, followed by explanation and whatever else we need
+       for seo/geo"). Served in .bst-vdp-body as the "resale" section (pipeline resale_check.py, off until
+       VDP_RESALE_CHECK=1): an h2 question, the quotable lead sentence, a ul of plain lines and the source paragraph with
+       the method link. Every fact is in that served text; the card only adds the eyebrow and the big number from
+       bestest.resale.gap (the same figure the lead sentence states). Drawn low, after the awards and before the gold
+       made-the-cut card, as a featured green card (mock: staged/vdp-cost-to-own-2026-11-30). */
+    function mResale(b, nodes) {
+      var r = b.bestest && b.bestest.resale;
+      if (!r || !r.gap || !nodes || !nodes.length) return null;
+      var sec = section('bstb-resale', nodes);
+      sec.id = 'resale-check';
+      var h2 = sec.querySelector('h2');
+      if (!h2) return null;
+      h2.className = 'bstb-rs-h';
+      h2.insertAdjacentHTML('beforebegin', '<p class="bstb-rs-eye">Bestest resale check</p>');
+      h2.insertAdjacentHTML('afterend', '<p class="bstb-rs-big"><b>+$' + Number(r.gap).toLocaleString('en-US')
+        + '</b><span>back when you sell</span></p>');
+      var ps = sec.querySelectorAll('p:not(.bstb-rs-eye):not(.bstb-rs-big)');
+      if (ps[0]) ps[0].className = 'bstb-rs-lead';
+      if (ps.length > 1) ps[ps.length - 1].className = 'bstb-rs-src';
+      if (!document.getElementById('bstb-resale-css')) {
+        var css = document.createElement('style');
+        css.id = 'bstb-resale-css';
+        css.textContent = '.bstb-card.bstb-resale{background:#eef6f1!important;border:1.5px solid #217b49!important;border-radius:14px!important;padding:20px 22px 16px!important;box-shadow:none!important}'
+          + '.bstb-resale p{margin:0!important}'
+          + '.bstb-resale .bstb-rs-eye{font:700 11px/1 Montserrat,sans-serif!important;letter-spacing:2px;text-transform:uppercase;color:#1a6f4a!important;margin:0 0 8px!important}'
+          + '.bstb-resale .bstb-rs-h{font:800 20px/1.25 Montserrat,sans-serif!important;color:#0E1523!important;margin:0 0 12px!important}'
+          + '.bstb-resale .bstb-rs-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px!important}'
+          + '.bstb-resale .bstb-rs-big b{font:800 52px/1 Montserrat,sans-serif;color:#155539;letter-spacing:-1px}'
+          + '.bstb-resale .bstb-rs-big span{font:700 18px/1.2 Montserrat,sans-serif;color:#155539}'
+          + '.bstb-resale .bstb-rs-lead{font:600 15.5px/1.5 Montserrat,sans-serif!important;color:#0E1523!important}'
+          + '.bstb-resale ul{list-style:none!important;margin:12px 0 0!important;padding:10px 0 0!important;border-top:1px solid #cfe3d6}'
+          + '.bstb-resale li{font:400 14.5px/1.5 Montserrat,sans-serif!important;color:#2c3340!important;padding:4px 0 4px 18px!important;margin:0!important;border:0!important;position:relative;list-style:none!important}'
+          + '.bstb-resale li:before{content:"";position:absolute;left:1px;top:11px;width:8px;height:8px;border-radius:50%;background:#217b49}'
+          + '.bstb-resale .bstb-rs-src{font:400 12px/1.5 Montserrat,sans-serif!important;color:#5b6370!important;margin:12px 0 0!important}'
+          + '.bstb-resale .bstb-rs-src a{color:#1a6f4a!important;font-weight:600;text-decoration:none!important}'
+          + '@media(max-width:479px){.bstb-card.bstb-resale{padding:16px 16px 14px!important}.bstb-resale .bstb-rs-h{font-size:18px!important}'
+          + '.bstb-resale .bstb-rs-big b{font-size:44px}.bstb-resale .bstb-rs-big span{font-size:16px}.bstb-resale .bstb-rs-lead{font-size:15px!important}}';
+        document.head.appendChild(css);
+      }
+      return sec;
+    }
+
     /* 11/28: "Awards for the {year} {make} {model}", no count since 11/28 pm (rulings EDITORIAL-NOTES 11/27, 11/28, layout mock-vdp-awards9-tight.html).
        Served in .bst-vdp-body as the "awards" section only where every award is confirmed for this car's model year and
        version: an h2 with the count, then one li per award ("<strong>name</strong>, year line"). Every award shows; none
@@ -1703,6 +1746,7 @@
         putBefore(mReliability(b, secs.reliability), qs);      // just ahead of the chart whose Reliability bar it explains
         if (bars) { putBefore(bars, qs); fitBarLabels(bars); }
         putBefore(mAwards(secs.awards), qs);     // right after the chart, as in the mock
+        putBefore(mResale(b, secs.resale), qs);   // 11/30 (Jason): low, after the awards, before the gold cut card
         /* 11/27 (Jason, locked mock v8): the gold made-the-cut card is the last thing before the rows of other
            cars, after the chart (and here after the questions), not ahead of them. */
         var cut = mFunnel(b, secs.funnel);
@@ -1717,8 +1761,10 @@
         if (rel) about.insertAdjacentElement('afterend', rel);
         var aw = mAwards(secs.awards);
         if (aw) (bars || rel || about).insertAdjacentElement('afterend', aw);
+        var rs = mResale(b, secs.resale);
+        if (rs) (aw || bars || rel || about).insertAdjacentElement('afterend', rs);
         var cut = mFunnel(b, secs.funnel);
-        if (cut) (aw || bars || rel || about).insertAdjacentElement('afterend', cut);
+        if (cut) (rs || aw || bars || rel || about).insertAdjacentElement('afterend', cut);
         // the generic three-bullet card (no bespoke trim/model text) repeats the funnel, so it goes
         if (about.querySelector('.bst-about-bullets') && secs.funnel) about.style.display = 'none';
       }
