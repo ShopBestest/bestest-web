@@ -488,12 +488,15 @@
       var m = a && DEALER_PAGE_RE.exec(a.getAttribute('href') || '');
       return m ? m[1] : '';
     }
+    /* 11/30: the feed spells two stores in its own casing; show them as the stores do (auto_centers.display_name) */
+    function dealerDisplay(n) { n = n || ''; return n === 'Audi North Oc' ? 'Audi North OC' : n.replace(/^Autonation /, 'AutoNation '); }
+
     function dealerNameHtml(name, vin) {
       var path = dealerPagePath();
-      if (!name || !path) return escapeHtml(name || '');
+      if (!name || !path) return escapeHtml(dealerDisplay(name));
       return '<a class="bst-dealer-page-link" href="' + path + '" data-bst-track="dealer_page_link" data-bst-vin="' + escapeHtml(vin || '')
         + '" data-bst-dealer="' + escapeHtml(name) + '" style="color:inherit;text-decoration:underline;text-decoration-color:#217b49;text-decoration-thickness:2px;text-underline-offset:3px">'
-        + escapeHtml(name) + '</a>';
+        + escapeHtml(dealerDisplay(name)) + '</a>';
     }
 
     /* ── Facts section (2026-11-11) ──
@@ -737,7 +740,8 @@
       /* The lead names the car in full ("This Bestest-approved 2024 Honda CR-V Hybrid Sport-L for sale in…");
          the data div has no variant model on legacy pages, so take the name from there first. */
       var m = /Bestest-approved\s+(.+?)\s+for sale/i.exec(bespoke.listing || '');
-      var name = m ? m[1] : [d.year, d.make, modelName, trimName].filter(Boolean).join(' ');
+      var mk = modelName && d.make && modelName.toLowerCase().indexOf(d.make.toLowerCase()) === 0 ? '' : d.make;   // "Mazda3", never "Mazda Mazda3"
+      var name = m ? m[1] : [d.year, mk, modelName, trimName].filter(Boolean).join(' ');
       /* The section's questions block starts at its H3; the trim and year paragraphs go
          between the car-specific copy and the questions (Jason, 10/27). */
       var body = bespoke.listingHtml, questions = '';
@@ -746,8 +750,9 @@
       var parts = [];
       if (body) parts.push(`<div class="bst-about-rich">${body}</div>`);
       else if (bespoke.listing && !bespoke.listingHtml) parts.push(`<div class="bst-about-rich"><p>${escapeHtml(bespoke.listing)}</p></div>`);
-      if (bespoke.trim) parts.push(`<h3 class="bst-listing-h3">The ${escapeHtml(trimName || 'trim')} trim</h3><div class="bst-about-rich">${bespoke.trimHtml || '<p>' + escapeHtml(bespoke.trim) + '</p>'}</div>`);
-      if (bespoke.model) parts.push(`<h3 class="bst-listing-h3">The ${escapeHtml([d.year, modelName].filter(Boolean).join(' ') || 'model')}</h3><div class="bst-about-rich"><p>${escapeHtml(bespoke.model)}</p></div>`);
+      /* 11/30 (ruling 11/25 (1)): headings about this car carry its full year, make, model and trim */
+      if (bespoke.trim) parts.push(`<h3 class="bst-listing-h3">${escapeHtml(name ? name + ' feature highlights' : 'Feature highlights')}</h3><div class="bst-about-rich">${bespoke.trimHtml || '<p>' + escapeHtml(bespoke.trim) + '</p>'}</div>`);
+      if (bespoke.model) parts.push(`<h3 class="bst-listing-h3">About the ${escapeHtml([d.year, mk, modelName].filter(Boolean).join(' ') || 'model')}</h3><div class="bst-about-rich"><p>${escapeHtml(bespoke.model)}</p></div>`);
       if (questions) parts.push(`<div class="bst-about-rich bst-listing-qs">${questions}</div>`);
       return `<section class="bst-listing-card">
         <h2 class="bst-listing-h">What to know about this ${escapeHtml(name || 'car')}</h2>
@@ -1152,7 +1157,7 @@
   
     function scCardHTML(item) {
       var name   = [item.year, item.make, item.model, item.trim].filter(Boolean).join(' ');
-      var dealer = (item.dealer || '').replace(/, CA$/i, '');
+      var dealer = dealerDisplay((item.dealer || '').replace(/, CA$/i, ''));
       var miles  = item.miles ? Math.round(item.miles).toLocaleString('en-US') + ' mi' : '';
       var price  = item.price ? '$' + Math.round(item.price).toLocaleString('en-US') : '';
       var img    = item.hero || '';
@@ -1172,6 +1177,23 @@
         + '</div></a>';
     }
   
+    /* 11/30 (Gemini review): a car in the same-model row is not shown again in the auto-center row below it. The rows
+       come from two scripts in either order, so wait (up to ~6 s) until both are drawn, then drop the repeats from the
+       auto-center row. */
+    function dedupeNearby() {
+      var n = 0;
+      (function run() {
+        var same = document.getElementById('bst-same-model-row'), near = document.querySelector('[data-bst-nearby] .bst-nr-cards');
+        if (same && near && same.querySelector('a[href]')) {
+          var seen = {};
+          [].forEach.call(same.querySelectorAll('a[href]'), function (a) { seen[a.pathname.replace(/\/$/, '')] = 1; });
+          [].forEach.call(near.querySelectorAll('a.bst-nr-card'), function (a) { if (seen[a.pathname.replace(/\/$/, '')]) a.parentNode.removeChild(a); });
+          return;
+        }
+        if (++n < 24) setTimeout(run, 250);
+      })();
+    }
+
     function buildSimilar(d) {
       var modelSection = document.getElementById('bst-same-model-section');
       var modelRow     = document.getElementById('bst-same-model-row');
@@ -1198,6 +1220,7 @@
         if (segRow) segRow.innerHTML = pickRandom(segPool, SHOW_COUNT).map(scCardHTML).join('');
         if (segSection) segSection.style.display = '';
       }
+      dedupeNearby();
     }
   
 
@@ -1390,8 +1413,8 @@
       var has = function (lbl) { return ranks.some(function (r) { return r.label === lbl; }); };
       var every = hasVariant ? ' (every ' + l.model + ')' : '';
       var f = bb.funnel;
-      var cap = '<p>Bar length is rank among the ' + seg.scored_models + ' ' + seg.plural + ' Bestest scores; a full bar is first.</p>'
-        + '<p>Gray is the average rank of the ' + seg.rejected.length + ' ' + seg.plural + ' Bestest rejects: ' + escapeHtml(listPhrase(seg.rejected)) + '.</p>'
+      /* 11/30: the "Bar length is rank..." sentence is gone (Jason 11/25 (6), chart narration) */
+      var cap = '<p>Gray is the average rank of the ' + seg.rejected.length + ' ' + seg.plural + ' Bestest rejects: ' + escapeHtml(listPhrase(seg.rejected)) + '.</p>'
         + (bb.reviews_year && (has('Car and Driver rating') || has('Kelley Blue Book rating') || has('Edmunds rating'))
             ? '<p><b>Reviews:</b> Car and Driver, Kelley Blue Book and Edmunds ratings of ' + bb.reviews_year + ' models.</p>' : '')
         + (has('Reliability') ? '<p><b>Reliability' + every + ':</b> expected repair costs at about 30,000 miles, from California extended-warranty rate filings.</p>' : '')
