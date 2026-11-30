@@ -358,8 +358,10 @@
   function addPriceNote() {
     var rail = document.getElementById('bst-rail-top');
     var el = rail && rail.nextElementSibling;
-    if (!el || el.querySelector('.bst-fee-chip') || !/^\$[\d,]+$/.test(el.textContent.trim())) return;
-    var total = parseInt(el.textContent.replace(/[^\d]/g, ''), 10), fees = dealerFees();
+    // The price is the element's own first text: vdp.js may set the old price beside it, crossed out (11/30).
+    var shown = el && el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.nodeValue.trim() : '';
+    if (!el || el.querySelector('.bst-fee-chip') || !/^\$[\d,]+$/.test(shown)) return;
+    var total = parseInt(shown.replace(/[^\d]/g, ''), 10), fees = dealerFees();
     if (!fees || !(total > fees)) return;
     var chip = document.createElement('button');
     chip.type = 'button';

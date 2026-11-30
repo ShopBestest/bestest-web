@@ -549,6 +549,46 @@
       /* the section takes the icon row's place, wherever the template's embed printed it */
       bf.insertBefore(sec, bf.firstChild);
       markVerifiedToday(sec);
+      liftDrop(sec);
+    }
+    /* 11/30 (Jason, "Yes, P2"): a price cut shows at the top, under the price: the old price beside it crossed out
+       and one dated line ("$1,515 lower than when it was listed Nov 20th. Price history >"). The words are the served
+       drop row's own (vdp_facts, VDP_PRICE_DROP_P2), so a crawler and a shopper read one sentence, and the crossed-out
+       number is the one the Car offer carries as its StrikethroughPrice. Down in "This listing" the row becomes the
+       "Price history" handle, so the page doesn't say the cut twice. Rows still worded "Price has dropped" (switch
+       off) are left as they are. */
+    function liftDrop(sec) {
+      var li = sec.querySelector('.bst-facts-listing li[data-k="drop"]');
+      var rail = document.getElementById('bst-rail-top'), priceEl = rail && rail.nextElementSibling;
+      if (!li || !priceEl || document.querySelector('.bst-drop-line')) return;
+      var b = li.querySelector('b'), sub = li.querySelector('b + span');
+      var m = b && /^\$[\d,]+ lower /.test(b.textContent) && sub && /^(?:Listed at|Was) (\$[\d,]+)$/.exec(sub.textContent.trim());
+      if (!m) return;
+      if (!document.getElementById('bst-drop-css')) {      /* its own tag: the head may already carry #bst-facts-css */
+        var st = document.createElement('style'); st.id = 'bst-drop-css'; st.textContent = ".bst-was{font:500 20px/1 Montserrat,sans-serif;color:#6b7280;text-decoration:line-through;margin-left:12px;vertical-align:middle}" + ".bst-drop-line{margin:-10px 0 0;font:500 15.5px/1.45 Montserrat,sans-serif;color:#0E1523}.bst-drop-line svg{width:15px;height:15px;color:#217b49;vertical-align:-2px;margin-right:4px}" + ".bst-drop-line b{color:#217b49;font-weight:700}.bst-drop-line a{color:#217b49;font-weight:600;text-decoration:none;white-space:nowrap}" + "@media (max-width:479px){.bst-was{font-size:17px;margin-left:8px}.bst-drop-line{font-size:15px}}"; document.head.appendChild(st);
+      }
+      var was = document.createElement('s');
+      was.className = 'bst-was';
+      was.textContent = m[1];
+      priceEl.insertBefore(was, priceEl.querySelector('.bst-fee-chip'));
+      var det = li.querySelector('details');
+      var line = document.createElement('p');
+      line.className = 'bst-drop-line';
+      line.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v10M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        b.innerHTML.replace(/^(\$[\d,]+ lower)/, '<b>$1</b>') + '.' +
+        (det ? ' <a href="#bst-price-history" data-bst-track="price_history_link">Price history \u203a</a>' : '');
+      priceEl.parentNode.insertBefore(line, priceEl.nextSibling);
+      if (det) {
+        li.id = 'bst-price-history';
+        b.textContent = 'Price history';
+        sub.style.display = 'none';
+        line.querySelector('a').addEventListener('click', function (e) {
+          e.preventDefault();
+          det.open = true;
+          li.style.scrollMarginTop = '120px';      /* clear of the sticky bar */
+          li.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      } else li.style.display = 'none';
     }
     /* "Verified for sale Nov 11th" is served with the date alone. "today, " goes in front only while that date
        is today's on the Pacific calendar, so a cached page or a missed sync never claims a today it has not earned. */
