@@ -230,3 +230,15 @@ describe('feed loader', () => {
     await c.close();
   });
 });
+
+import { summarizeRpc } from '../src/app.js';
+describe('call log summary', () => {
+  it('pulls tool, args and client', () => {
+    const rows = summarizeRpc([
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { clientInfo: { name: 'claude-ai', version: '0.1' } } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'search_cars', arguments: { zip: '92629' } } }
+    ]);
+    expect(rows[0]).toEqual({ rpc: 'initialize', tool: null, args: null, client: 'claude-ai/0.1' });
+    expect(rows[1]).toEqual({ rpc: 'tools/call', tool: 'search_cars', args: '{"zip":"92629"}', client: null });
+  });
+});

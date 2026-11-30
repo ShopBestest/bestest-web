@@ -21,3 +21,11 @@ OPENAI_APPS_CHALLENGE = ""
 
 # Optional custom domain, e.g. mcp.shopbestest.com (uncomment after adding the zone to Cloudflare):
 # routes = [{ pattern = "mcp.shopbestest.com", custom_domain = true }]
+
+# Call log: one row per JSON-RPC call (tool name + arguments, client name, network owner; no IPs).
+# Same database as the inventory feed Worker's fetch log. Table: sql/schema.sql.
+# Read: npx wrangler d1 execute bestest-feed-log --remote --command "SELECT client, tool, args, as_org, ts FROM mcp_calls ORDER BY ts DESC LIMIT 50"
+[[d1_databases]]
+binding = "CALL_LOG"
+database_name = "bestest-feed-log"
+database_id = "1a52c80c-8c24-4a8d-8e9a-b67d524775a1"
