@@ -1455,7 +1455,7 @@
           + '.bstb-resale li{font:400 14.5px/1.5 Montserrat,sans-serif!important;color:#2c3340!important;padding:4px 0 4px 18px!important;margin:0!important;border:0!important;position:relative;list-style:none!important}'
           + '.bstb-resale li:before{content:"";position:absolute;left:1px;top:11px;width:8px;height:8px;border-radius:50%;background:#217b49}'
           + '.bstb-resale .bstb-rs-src{font:400 12px/1.5 Montserrat,sans-serif!important;color:#5b6370!important;margin:12px 0 0!important}'
-          + '.bstb-resale .bstb-rs-src a{color:#1a6f4a;font-weight:600;text-decoration:none}'
+          + '.bstb-resale .bstb-rs-src a{color:#1a6f4a!important;font-weight:600;text-decoration:none!important}'
           + '@media(max-width:479px){.bstb-card.bstb-resale{padding:16px 16px 14px!important}.bstb-resale .bstb-rs-h{font-size:18px!important}'
           + '.bstb-resale .bstb-rs-big b{font-size:44px}.bstb-resale .bstb-rs-big span{font-size:16px}.bstb-resale .bstb-rs-lead{font-size:15px!important}}';
         document.head.appendChild(css);
