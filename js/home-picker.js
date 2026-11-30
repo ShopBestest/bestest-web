@@ -3,7 +3,7 @@
    worker (GET ?roster, CORS) which serves KV models:roster, so the dropdown stays in
    sync with Airtable MM automatically — no redeploy on status changes.
    Routes by Bestest Status:
-     Approved (A) -> /used-cars SRP (make+model filter)
+     Approved (A) -> the county model page when the roster carries p (2026-11-20), else /used-cars SRP
      Fun (F)      -> /fun-cars?make=&model=
      Banned/other -> the model's own page when the roster entry carries one
                      (p: "/best-used/ford-escape", set by sync_roster.py once the
@@ -52,14 +52,78 @@
     ]
   };
 
-  var bstState = { make: null, seg: 'Compact SUV', zip: '92868' };
+  // seg starts empty (2026-11-19): the green box keeps the page's own "Start here" copy until a vehicle type is
+  // picked, and picking one navigates straight away. With a default here, bstRender() overwrote the box on load.
+  var bstState = { make: null, seg: null, zip: '92868' };
 
   function bstCloseAll() {
     document.querySelectorAll('.bst-dd.is-open, .bst-zip-flyout.is-open').forEach(function (el) {
       el.classList.remove('is-open');
     });
   }
-  document.addEventListener('click', bstCloseAll);
+  // Close rules (2026-11-23): an open dropdown or zip flyout closes on any click outside the picker, on Escape,
+  // once its field scrolls up out of sight, and when the page comes back from the back/forward cache.
+  // The outside-click listener sits on window in the capture phase, so it runs before any page script can stop
+  // the click: the homepage's "See all of today's new listings" link calls stopImmediatePropagation on
+  // document (capture), which hid clicks from the old document-level listener and left the list open.
+  function bstInPicker(t) {
+    return !!(t && t.closest && t.closest('.bst-dd, .bst-zip-flyout, [data-bst]'));
+  }
+  function bstOutside(e) { if (!bstInPicker(e.target)) bstCloseAll(); }
+  window.addEventListener('click', bstOutside, true);
+  // Phones (2026-11-23): iOS Safari does not fire click for a tap on plain text or empty space, so a tap
+  // outside the list never reached the click listener there. pointerdown fires on every touch, mouse and pen
+  // press, so the list closes the moment a finger lands outside it (also when that touch starts a scroll).
+  if (window.PointerEvent) window.addEventListener('pointerdown', bstOutside, true);
+  else window.addEventListener('touchstart', bstOutside, { capture: true, passive: true });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    var open = document.querySelector('.bst-dd.is-open, .bst-zip-flyout.is-open');
+    if (!open) return;
+    bstCloseAll();
+    var trig = open.closest('[data-bst]'); // the list sits inside its field button
+    if (!trig && open.parentElement) trig = open.parentElement.querySelector('[data-bst]');
+    if (trig && trig.focus) trig.focus();
+  });
+  window.addEventListener('scroll', function () {
+    var open = document.querySelectorAll('.bst-dd.is-open, .bst-zip-flyout.is-open');
+    if (!open.length) return;
+    var gap = bstTopGap() - 12;
+    for (var i = 0; i < open.length; i++) {
+      var field = open[i].parentElement;
+      if (field && field.getBoundingClientRect().bottom < gap) { bstCloseAll(); return; }
+    }
+  }, { passive: true });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) bstCloseAll(); });
+
+  // Keep an open dropdown's bottom edge on screen (2026-11-23). The CSS caps it at 420px, which runs past the
+  // window bottom on shorter screens. On open: scroll the page up just enough for the full 420px to fit, without
+  // pushing the field under the sticky navbar; if it still can't fit, shorten the list (it scrolls inside).
+  var DD_MAX = 420, DD_MIN = 200, DD_PAD = 16;
+  function bstTopGap() {
+    var nav = document.querySelector('.navbar');
+    var b = nav ? nav.getBoundingClientRect().bottom : 0;
+    return Math.max(0, b) + 12;
+  }
+  function bstFitDropdown(ddEl, allowScroll) {
+    if (!ddEl || !ddEl.classList.contains('is-open')) return;
+    var field = ddEl.parentElement;
+    var room = window.innerHeight - ddEl.getBoundingClientRect().top - DD_PAD;
+    var shift = 0;
+    if (allowScroll && room < DD_MAX && field) {
+      var spare = field.getBoundingClientRect().top - bstTopGap();
+      shift = Math.max(0, Math.min(DD_MAX - room, spare));
+      if (shift > 0) {
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollBy({ top: shift, behavior: reduce ? 'auto' : 'smooth' });
+      }
+    }
+    ddEl.style.maxHeight = Math.max(DD_MIN, Math.min(DD_MAX, room + shift)) + 'px';
+  }
+  function bstOpen(ddEl) { ddEl.classList.add('is-open'); ddEl.scrollTop = 0; bstFitDropdown(ddEl, true); }
+  window.addEventListener('resize', function () {
+    document.querySelectorAll('.bst-dd.is-open').forEach(function (el) { bstFitDropdown(el, false); });
+  });
 
   function bstWireField(triggerEl, ddEl, populate) {
     if (!triggerEl || !ddEl) return;
@@ -67,7 +131,7 @@
       e.stopPropagation();
       var wasOpen = ddEl.classList.contains('is-open');
       bstCloseAll();
-      if (!wasOpen) { populate(); ddEl.classList.add('is-open'); }
+      if (!wasOpen) { populate(); bstOpen(ddEl); }
     });
     ddEl.addEventListener('click', function (e) { e.stopPropagation(); });
   }
@@ -83,10 +147,11 @@
     bstNavigate({ segment: filterValue, zip: bstState.zip });
   }
   function bstNavigateMake(make) { bstNavigate({ make: make, zip: bstState.zip }); }
-  // Approved -> SRP; a model with its own page -> that page; Fun -> /fun-cars; Banned/Needs-verification -> /not-bestest.
+  // A model with its own page -> that page (listed models: the county model page, 2026-11-20; not-listed: the
+  // verdict page); Approved without a page yet -> SRP; Fun -> /fun-cars; Banned/Needs-verification -> /not-bestest.
   function bstNavigateMakeModel(make, model, status, slug, pagePath) {
-    if (status === 'A') { bstNavigate({ make: make, model: model, zip: bstState.zip }); return; }
     if (pagePath && pagePath.charAt(0) === '/') { window.location.href = pagePath; return; }
+    if (status === 'A') { bstNavigate({ make: make, model: model, zip: bstState.zip }); return; }
     var page = (status === 'F') ? '/fun-cars' : '/not-bestest';
     window.location.href = page + qs({ make: make, model: model });
   }
@@ -170,7 +235,7 @@
       bstRenderMakes(document.getElementById('bst-make-dd'), function (name) {
         bstState.make = name; bstRender(); bstCloseAll();
         var modelDd = document.getElementById('bst-model-dd');
-        if (modelDd) { bstRenderModels(modelDd, bstState.make); modelDd.classList.add('is-open'); }
+        if (modelDd) { bstRenderModels(modelDd, bstState.make); bstOpen(modelDd); }
       });
     });
     bstWireField(document.querySelector('[data-bst="model"]'), document.getElementById('bst-model-dd'), function () {

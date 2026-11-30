@@ -102,13 +102,26 @@
       '.bst-claim-panel{margin:6px 0 10px;padding:12px 14px;background:#fff;border:1px solid #d8e4dc;border-radius:8px;}' +
       '.bst-claim-lead{margin:0 0 10px;font-size:14px;color:#0e1523;line-height:1.5;font-weight:500;font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;}' +
       '.bst-claim-lead b{font-weight:700;}' +
+      '.bst-award{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px;align-items:center;margin:6px 0 12px;padding:14px 16px 14px 14px;background:#fffdf6;border:1.5px solid #d9b85c;border-radius:12px;font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;}' +
+      '.bst-award-seal svg{display:block;width:64px;height:auto;}' +
+      '.bst-award-body small{display:block;font-weight:800;font-size:10.5px;line-height:1.3;letter-spacing:.12em;text-transform:uppercase;color:#8a6d1f;}' +
+      '.bst-award-lead{margin:3px 0 0;font-size:14.5px;line-height:1.45;font-weight:500;color:#1a1a1a;font-family:inherit;}.bst-award-lead b{font-weight:800;}' +
+      '.bst-return-fact .bst-return-row{display:inline-flex;align-items:center;width:auto;gap:6px;margin:0;padding:0;border:0;background:none;cursor:pointer;font:inherit;color:inherit;text-align:left;}.bst-return-fact .bst-return-row svg{display:none;}' +
+      '.bst-return-fact .bst-return-info{grid-column:1/-1;margin:6px 0 2px;}.bst-return-fact .bst-return-info b{display:inline;font:inherit;font-weight:700;color:inherit;margin:0;}' +
       // CARS Act row: shield (not a 4th check, since the checks are Bestest's own vetting)
       '.bst-return-row{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 0;padding:10px 0 0;border:0;border-top:1px solid #e3ebe6;background:none;cursor:pointer;text-align:left;font-size:13px;color:#0e1523;line-height:1.4;font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;}' +
       '.bst-return-row svg{flex:none;width:16px;height:16px;}' +
       '.bst-return-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:1px solid #9aa8a0;border-radius:50%;font-size:10px;font-weight:700;color:#5b6b62;font-style:normal;}' +
       '.bst-return-info{margin:8px 0 0;font-size:12.5px;color:#3b4a42;line-height:1.5;font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;}' +
-      '.bst-return-info p{margin:0 0 6px;font:inherit;color:inherit;}.bst-return-info a{color:#1a6f4a;font-weight:600;}' +
+      '.bst-return-info p{margin:0 0 6px;font:inherit;color:inherit;}.bst-return-info a{color:#217b49;font-weight:600;}' +
       '.bst-price-note{display:inline;margin-left:8px;padding:0;border:0;background:none;cursor:pointer;font-size:13px;font-weight:500;color:#6b7a72;vertical-align:middle;font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;}' +
+      '.bst-fee-chip{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:4px 9px 4px 7px;border:0;border-radius:6px;background:#eaf6ef;color:#155539;font:600 12.5px/1.2 \'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;cursor:pointer;vertical-align:middle;text-decoration:none;}.bst-fee-chip svg{width:13px;height:13px;flex:none;}' +
+      '.bst-fee-back{position:fixed;inset:0;background:rgba(14,21,35,.55);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px;}' +
+      '.bst-fee-box{background:#fff;border-radius:14px;width:100%;max-width:440px;box-shadow:0 18px 50px rgba(0,0,0,.25);overflow:hidden;font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;}' +
+      '.bst-fee-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #e3e6ea;}.bst-fee-head h3{margin:0;font-family:inherit;font-weight:800;font-size:18px;line-height:1.2;color:#1a1a1a;}' +
+      '.bst-fee-x{border:0;background:none;font-family:inherit;font-size:24px;line-height:1;color:#1a1a1a;cursor:pointer;padding:0 2px;}' +
+      '.bst-fee-rows{padding:4px 18px 0;}.bst-fee-row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #eceff2;font-size:15px;line-height:1.3;font-weight:500;color:#1a1a1a;}.bst-fee-row.bst-fee-total{border-bottom:0;font-weight:800;font-size:16px;}' +
+      '.bst-fee-note{padding:2px 18px 18px;font-size:13px;line-height:1.5;font-weight:500;color:#4b5563;}.bst-fee-note p{margin:0 0 8px;font:inherit;color:inherit;}.bst-fee-note p:last-child{margin:0;}' +
       '.bst-price-detail{margin:2px 0 4px;font-size:12px;color:#6b7a72;line-height:1.4;font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;}';
     (document.head || document.documentElement).appendChild(s);
   })();
@@ -140,28 +153,63 @@
       }
       return checks;
     }
-    var panelTries = 0;
-    var panelTimer = setInterval(function () {
+    var panelTries = 0, panelTimer = null, funnelPending = false, t0 = Date.now(), FUNNEL_WAIT_MS = 1500;
+    /* Tried once right away, then every 250 ms: vdp.js has usually built the rail by the time this
+       loads, so the award goes in with no wait (11/13; the first try used to come 250 ms late). */
+    function placeAward() {
       var checks = findChecks();
       if (checks) {
+        if (document.querySelector('.bst-award')) { clearInterval(panelTimer); return true; }
+        /* A likely-sold page (server-rendered #bst-unc notice) gets no award: "for sale in Orange County"
+           beside "we haven't seen this listing" contradicts itself. The checkmarks stay hidden too. */
+        var unc = document.querySelector('#bst-unc .bst-unc-note');
+        if (unc && (unc.textContent || '').trim()) {
+          clearInterval(panelTimer);
+          checks.style.display = 'none';
+          document.documentElement.classList.add('bst-claim-ready');
+          return true;
+        }
+        /* Hold the award (in vdp.css's reserved space) until its counts are back, so the sentence never
+           changes under the reader (11/13: a cold visit showed the segment line, then the ratio ~0.7 s later).
+           Past FUNNEL_WAIT_MS it goes in with the fallback and the counts swap in if they still land. */
+        if (funnelPending && Date.now() - t0 < FUNNEL_WAIT_MS) return false;
         clearInterval(panelTimer);
-        if (document.querySelector('.bst-claim-panel')) return;
+        /* The award (Jason, 11/12): the ratio is the claim, in gold, and gold belongs to this panel alone.
+           The three checkmark rows are gone. New class names on purpose: the pasted VDP stylesheet styles .bst-claim-*. */
         var panel = document.createElement('div');
-        panel.className = 'bst-claim-panel';
-        var lead = document.createElement('p');
-        lead.className = 'bst-claim-lead';
-        lead.innerHTML = (dd.claim && dd.claim.text) ? claimHtml(dd.claim) :
-          'This is one of the <b>best ' + segmentPhrase(dd.segment) + '</b> for sale in Orange County right now.';
+        panel.className = 'bst-award';
+        panel.innerHTML = '<div class="bst-award-seal" aria-hidden="true">' + awardSeal() + '</div>' +
+          '<div class="bst-award-body"><small>Bestest approved</small><p class="bst-award-lead">' + awardHtml(dd) + '</p></div>';
         checks.parentNode.insertBefore(panel, checks);
-        panel.appendChild(lead);
-        panel.appendChild(checks);
-        if (returnEligible(dd.price)) addReturnRow(panel, dd.price);
+        checks.style.display = 'none';
+        /* Nothing else rides in the award (Jason, 11/12): no certified line, no 3-day return. The return
+           is a row in the facts section's "This listing" box; wireReturnFact makes it tappable. */
+        wireReturnFact(dd.price);
         addPriceNote(); // no-op if the init-time call already ran
         document.documentElement.classList.add('bst-claim-ready'); // releases vdp.css's rail reserve
+        return true;
       } else if (++panelTries > 40) { clearInterval(panelTimer); document.documentElement.classList.add('bst-claim-ready'); }
-    }, 250);
+      return false;
+    }
+
+    /* Cars without a vdp_json block (most of the site) get the award's ratio from the same two sources the
+       sold-car page uses (not-found.js): Bestest's count = live feed cars of this make and model, the county
+       count = the weekly OC facet. The feed Worker's ?award does the counting (11/17). placeAward waits for
+       it (up to FUNNEL_WAIT_MS). */
+    if (!dd.funnel && dd.make && dd.model && !servedAward()) {
+      funnelPending = true;
+      liveFunnel(dd, function (f) {
+        funnelPending = false;
+        if (f) dd.funnel = f;
+        var lead = document.querySelector('.bst-award .bst-award-lead');
+        if (lead) { if (f) lead.innerHTML = awardHtml(dd); }
+        else placeAward();
+      });
+    }
+    if (!placeAward()) panelTimer = setInterval(placeAward, 250);
 
     addPriceNote();
+    wireReturnFact(dd.price);
 
     // Hiding .bst-crumb-current can strand a trailing ">" separator — hide that too,
     // but only if the preceding element really is a bare separator.
@@ -174,6 +222,89 @@
 
   // Row under the checks + tap-to-open explainer that does this car's fee math.
   // Credits California law, never Bestest: we don't sell cars or guarantee returns.
+  // "Only 37 of the 354 used Toyota RAV4s for sale in Orange County qualify as Bestest. This is one
+  // of them." The counts are the block's model-level funnel; without them the block's claim sentence
+  // (or the segment line) stands in. "Only" drops out once more than a third qualify.
+  // Same plural rule as not-found.js, so the VDP and the sold-car page name a model the same way.
+  function modelPlural(md) {
+    var last = md.split(/\s/).pop();
+    if (/series$/i.test(md)) return md;
+    if (/^[A-Z]{2,3}$/.test(last) || last === 'S') return md + ' models';
+    return /(s|x|z|ch|sh)$/.test(md) ? md + 'es' : md + 's';
+  }
+
+  // {listed, oc_total} for this make and model, or null (counts unavailable, model under the weekly facet cap,
+  // or a count that makes no sense). Only cb(non-null) changes the page. Since 11/17 the feed Worker does the
+  // counting (?award, ~2.5 KB, same matching rules); before, every VDP downloaded the whole feed plus ?oc.
+  function liveFunnel(dd, cb) {
+    var key = dd.make + '|' + String(dd.model).trim(), ck = 'bestest_award_cache_v1';
+    function use(a) {
+      var v = a && a.m && a.m[key];
+      cb(v && v[0] > 0 && v[1] > 0 && v[0] <= v[1] ? { listed: v[0], oc_total: v[1], as_of: a.date || null, source: 'live' } : null);
+    }
+    try { var p = JSON.parse(sessionStorage.getItem(ck)); if (p && p.a && Date.now() - p.timestamp < 5 * 60 * 1000) { use(p.a); return; } } catch (e) {}
+    fetch(FEED_URL + '?award', { credentials: 'omit' })
+      .then(function (r) { if (!r.ok) throw new Error('award ' + r.status); return r.json(); })
+      .then(function (a) {
+        try { sessionStorage.setItem(ck, JSON.stringify({ timestamp: Date.now(), a: a })); } catch (e) {}
+        use(a);
+      }, function () { cb(null); });
+  }
+
+  // The pipeline serves the award sentence as text at the top of the facts section (hidden; 11/24, Jason: "make the
+  // gold panel readable"). When it is there the panel shows that exact markup, so the words a crawler reads and the
+  // words in the panel are one string, and nothing is counted in the browser.
+  function servedAward() {
+    var p = document.querySelector('.bst-facts .bst-award-served');
+    return p ? p.innerHTML.trim() : '';
+  }
+
+  function awardHtml(dd) {
+    var served = servedAward();
+    if (served) return served;
+    var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    var f = dd.funnel, c = dd.claim, noun = '';
+    var m = c && c.kind === 'model' && c.text && String(c.text).match(/best (used .+?) for sale in/);
+    if (m) noun = m[1];
+    else if (dd.make && dd.model) noun = 'used ' + dd.make + ' ' + modelPlural(String(dd.model).trim());
+    var n = f && Number(f.listed), t = f && Number(f.oc_total);
+    if (noun && n > 0 && t > 0 && n <= t) {
+      var only = n / t <= 1 / 3 ? 'Only ' : '';
+      var of = n + ' of the ' + t.toLocaleString('en-US') + ' ' + esc(noun);
+      return n === 1
+        ? '<b>' + only + of + '</b> for sale in Orange County qualifies as Bestest. This is it.'
+        : '<b>' + only + of + '</b> for sale in Orange County qualify as Bestest. This is one of them.';
+    }
+    return (c && c.text) ? claimHtml(c) :
+      'This is one of the <b>best ' + segmentPhrase(dd.segment) + '</b> for sale in Orange County right now.';
+  }
+
+  // Gold laurel wreath around a small dark green disc with a white, square-ended check.
+  function awardSeal() {
+    var s = '', side, i, deg, ang, x, y;
+    for (side = -1; side <= 1; side += 2) for (i = 0; i < 7; i++) {
+      deg = -70 + i * 23; ang = deg * Math.PI / 180;
+      x = (30 + side * 24 * Math.cos(ang)).toFixed(1); y = (31 - 24 * Math.sin(ang)).toFixed(1);
+      s += '<ellipse cx="' + x + '" cy="' + y + '" rx="2.5" ry="5.8" fill="#d9b85c" transform="rotate(' + (side * (28 - deg)) + ' ' + x + ' ' + y + ')"/>';
+    }
+    return '<svg viewBox="0 0 60 60" focusable="false">' + s + '<circle cx="30" cy="30" r="15.5" fill="#155539"/>' +
+      '<g transform="translate(30 30) scale(.78) translate(-30.5 -30.5)"><path d="M19.5 30l8 8L42 22.5" fill="none" stroke="#fff" stroke-width="5.4"/></g></svg>';
+  }
+
+  // The served "3-day return by California law" row in the facts section's listing box becomes the
+  // tap-to-explain (the row is rendered by the pipeline; without it nothing is added anywhere).
+  function wireReturnFact(price) {
+    if (!returnEligible(price)) return;
+    var li = document.querySelector('.bst-facts li[data-k="return"]');
+    if (!li || li.querySelector('.bst-return-row')) return;
+    li.classList.add('bst-return-fact');
+    li.innerHTML = '<b></b>';
+    addReturnRow(li.firstChild, price);
+    var lab = li.querySelector('.bst-return-row span');     // the facts section styles a row's <span> as its grey sub-line
+    if (lab) lab.parentNode.replaceChild(document.createTextNode(lab.textContent), lab);
+    li.appendChild(li.firstChild.querySelector('.bst-return-info'));
+  }
+
   function addReturnRow(panel, price) {
     var row = document.createElement('button');
     row.type = 'button';
@@ -181,7 +312,7 @@
     row.setAttribute('aria-expanded', 'false');
     row.setAttribute('aria-controls', 'bst-return-info');
     row.innerHTML =
-      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2 2.5 3.3v4.1c0 3.4 2.3 6.2 5.5 7.4 3.2-1.2 5.5-4 5.5-7.4V3.3L8 1.2z" fill="#31b56b"/>' +
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2 2.5 3.3v4.1c0 3.4 2.3 6.2 5.5 7.4 3.2-1.2 5.5-4 5.5-7.4V3.3L8 1.2z" fill="#217b49"/>' +
       '<path d="m5.4 8 1.8 1.8 3.5-3.6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '<span>3-day return by California law</span><i class="bst-return-i" aria-hidden="true">i</i>';
     var info = document.createElement('div');
@@ -205,28 +336,62 @@
     panel.appendChild(info);
   }
 
-  // "+ tax & registration" after the server-rendered price (the element right after
-  // #bst-rail-top). Tap reveals the full CARS Act "total price" wording.
+  // Price line (Jason, 11/12, after CarGurus): "Price includes fees" beside the price when Marketcheck's
+  // listing says the price includes the dealer's fees (data-dealer-fees in the packed div, written by the
+  // pipeline only when that flag is true). The chip opens "Pricing details". With no figure the price stands
+  // alone: no "+ tax & registration" (no other price on the site carries it).
+  function dealerFees() {
+    var d = document.querySelector('#bst-vin-data[data-packed]') || document.getElementById('bst-vin-data');
+    var n = d ? parseInt(d.getAttribute('data-dealer-fees') || '', 10) : NaN;
+    return n > 0 ? n : 0;
+  }
+  // One total from the feed, split only where the total itself says what it is: $85 is California's cap on
+  // the document charge; $122 is that $85 plus the $37 electronic filing fee; $172 adds a $50 emission
+  // (smog) testing charge, itemized that way by Crevier BMW, Audi South Coast and Hardin Honda (11/13,
+  // research-inputs/dealer-fee-172-2026-11-13). Any other total is one row.
+  function feeRows(fees) {
+    if (fees === 85) return [['Documentation fee', 85]];
+    if (fees === 122) return [['Documentation fee', 85], ['Electronic filing fee', 37]];
+    if (fees === 172) return [['Documentation fee', 85], ['Electronic filing fee', 37], ['Emission testing fee', 50]];
+    return [['Dealer fees', fees]];
+  }
   function addPriceNote() {
     var rail = document.getElementById('bst-rail-top');
     var el = rail && rail.nextElementSibling;
-    if (!el || !/^\$[\d,]+$/.test(el.textContent.trim()) || el.querySelector('.bst-price-note')) return;
-    var note = document.createElement('button');
-    note.type = 'button';
-    note.className = 'bst-price-note';
-    note.setAttribute('aria-expanded', 'false');
-    note.textContent = '+ tax & registration';
-    var detail = document.createElement('div');
-    detail.className = 'bst-price-detail';
-    detail.hidden = true;
-    detail.textContent = 'Dealer’s advertised price. Excludes tax, title, registration and government fees.';
-    note.addEventListener('click', function () {
-      detail.hidden = !detail.hidden;
-      note.setAttribute('aria-expanded', String(!detail.hidden));
+    // The price is the element's own first text: vdp.js may set the old price beside it, crossed out (11/30).
+    var shown = el && el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.nodeValue.trim() : '';
+    if (!el || el.querySelector('.bst-fee-chip') || !/^\$[\d,]+$/.test(shown)) return;
+    var total = parseInt(shown.replace(/[^\d]/g, ''), 10), fees = dealerFees();
+    if (!fees || !(total > fees)) return;
+    var chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'bst-fee-chip';
+    chip.setAttribute('aria-haspopup', 'dialog');
+    chip.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#155539" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Price includes fees';
+    chip.addEventListener('click', function () {
+      if (document.querySelector('.bst-fee-back')) return;
+      var rows = [['Vehicle price', total - fees]].concat(feeRows(fees));
+      var back = document.createElement('div');
+      back.className = 'bst-fee-back';
+      back.innerHTML = '<div class="bst-fee-box" role="dialog" aria-modal="true" aria-labelledby="bst-fee-h">' +
+        '<div class="bst-fee-head"><h3 id="bst-fee-h">Pricing details</h3><button type="button" class="bst-fee-x" aria-label="Close">×</button></div>' +
+        '<div class="bst-fee-rows">' + rows.map(function (r) {
+          return '<div class="bst-fee-row"><span>' + r[0] + '</span><span>' + fmtPrice(r[1]) + '</span></div>';
+        }).join('') + '<div class="bst-fee-row bst-fee-total"><span>Total price</span><span>' + fmtPrice(total) + '</span></div></div>' +
+        '<div class="bst-fee-note"><p>The dealer’s listing reports that its dealer fees are included in this price. Tax, registration and other government fees are extra.</p></div></div>';
+      // No line on what California law requires (11/13): Vehicle Code 11713.1(b) lets dealers leave doc,
+      // filing and smog-test charges out of an advertised price, so the old line was wrong as worded.
+      function close() { back.remove(); document.removeEventListener('keydown', onKey); chip.focus(); }
+      function onKey(e) { if (e.key === 'Escape') close(); }
+      back.addEventListener('click', function (e) { if (e.target === back || e.target.classList.contains('bst-fee-x')) close(); });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(back);
+      back.querySelector('.bst-fee-x').focus();
+      track('pricing_details_open', { listing_price: total, dealer_fees: fees });
     });
-    el.appendChild(note);
-    el.parentNode.insertBefore(detail, el.nextSibling);
+    el.appendChild(chip);
   }
+
 
   var CONSENT_TEXT ='By clicking Check availability, I agree to share my info with this dealer and ' +
     'to be contacted by Bestest and the dealer (and their agents) by email — and, if I provide my ' +
@@ -273,6 +438,31 @@
     return v;
   }
 
+  // The listing's lead photo: the CMS data div's hero URL, else the page's og:image.
+  function heroImage() {
+    var el = document.getElementById('bst-vin-data');
+    var u = (el && el.dataset.heroImageUrl) || '';
+    if (!u) { var og = document.querySelector('meta[property="og:image"]'); u = (og && og.getAttribute('content')) || ''; }
+    return /^https:\/\//.test(u) ? u : '';
+  }
+
+  // "31,315 miles" from the CMS data div, or '' when unknown.
+  function carMiles() {
+    var el = document.getElementById('bst-vin-data');
+    var n = Number(el && el.dataset.miles);
+    return n > 0 ? Math.round(n).toLocaleString('en-US') + ' miles' : '';
+  }
+
+  // "Westminster · 7 mi away" as vdp.js painted it (city only until the visitor's zip
+  // resolves), else the dealer city from the data div.
+  function carPlace() {
+    var line = document.getElementById('bst-dealer-distance');
+    var t = line && line.style.display !== 'none' ? line.textContent.replace(/\s+/g, ' ').trim() : '';
+    if (t) return t;
+    var el = document.getElementById('bst-vin-data');
+    return (el && el.dataset.dealerCity) || '';
+  }
+
   function fmtPrice(n) {
     var x = Number(n);
     return (!isNaN(x) && x > 0) ? '$' + Math.round(x).toLocaleString('en-US') : '';
@@ -302,7 +492,8 @@
       variantModel: l.variant_model || l.model || '', variantTrim: l.variant_trim || l.trim || '',
       segment: l.segment || '', price: l.price != null ? String(l.price) : '', dealer: dl.name || '',
       vin: l.vin || '', dealerPhone: dl.phone || '', certified: !!l.certified,
-      claim: (b.bestest && b.bestest.claim) || null
+      claim: (b.bestest && b.bestest.claim) || null,
+      funnel: (b.bestest && b.bestest.funnel) || null
     };
   }
   function divData() {
@@ -323,7 +514,7 @@
       year: d.year || '', make: d.make || '', model: d.model || '', trim: d.trim || '',
       variantModel: variantModel, variantTrim: d.trim || '',
       segment: d.segment || '', price: d.price || '', dealer: d.dealerName || '', vin: d.vin || '',
-      dealerPhone: d.dealerPhone || '', certified: d.isCertified === 'true', claim: null
+      dealerPhone: d.dealerPhone || '', certified: d.isCertified === 'true', claim: null, funnel: null
     };
   }
 
@@ -345,24 +536,32 @@
       ".bstlf-card{position:relative;background:#fff;border-radius:14px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;padding:24px 22px;box-shadow:0 16px 48px rgba(0,0,0,.2);box-sizing:border-box;}" +
       ".bstlf-close{position:absolute;top:8px;right:12px;width:30px;height:30px;border:none;background:transparent;color:#999;font-size:22px;line-height:1;cursor:pointer;padding:0;}" +
       ".bstlf-title{font-size:18px;font-weight:700;color:#0e1523;margin:0 6px 4px 0;line-height:1.3;}" +
-      ".bstlf-sub{font-size:13px;color:#666;margin:0 0 16px;line-height:1.45;}" +
-      ".bstlf-note{font-size:12.5px;font-weight:500;color:#4b5563;margin:-10px 0 16px;line-height:1.5;}" +
+      // Car summary card (11/11): photo + name + price, so the pop-up shows the car it is about.
+      ".bstlf-car{display:flex;align-items:center;gap:12px;margin:10px 0 12px;padding:8px;border:1px solid #e3ebe6;border-radius:10px;}" +
+      ".bstlf-car-img{flex:none;width:92px;height:69px;object-fit:cover;border-radius:6px;background:#f1f4f2;}" +
+      ".bstlf-car-txt{min-width:0;}" +
+      ".bstlf-veh{font-size:14px;font-weight:600;color:#0e1523;margin:0;line-height:1.35;}" +
+      ".bstlf-car-price{font-size:15px;font-weight:700;color:#0e1523;margin:2px 0 0;line-height:1.3;}" +
+      ".bstlf-car-meta{font-size:12.5px;font-weight:500;color:#4b5563;margin:2px 0 0;line-height:1.4;}" +
+      ".bstlf-car-ok{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#217b49;margin:4px 0 0;line-height:1.3;}" +
+      ".bstlf-car-ok svg{flex:none;width:14px;height:14px;}" +
+      ".bstlf-note{font-size:13px;font-weight:500;color:#4b5563;margin:0 0 14px;line-height:1.5;}" +
       ".bstlf-field{margin-bottom:10px;}" +
       ".bstlf-name-row{display:flex;gap:10px;}" +
       ".bstlf-name-row .bstlf-input{flex:1 1 0;min-width:0;}" +
       ".bstlf-input{width:100%;padding:10px 12px;border:1px solid #d0d0d0;border-radius:8px;font-size:15px;font-family:inherit;color:#1a1a1a;box-sizing:border-box;outline:none;transition:border-color .15s;}" +
-      ".bstlf-input:focus{border-color:#1a6f4a;}" +
+      ".bstlf-input:focus{border-color:#217b49;}" +
       ".bstlf-input.bstlf-err{border-color:#c0392b;}" +
-      "textarea.bstlf-input{min-height:64px;resize:vertical;}" +
+      "textarea.bstlf-input{min-height:88px;line-height:1.45;resize:vertical;}" +
       ".bstlf-consent{font-size:11px;color:#6b7280;line-height:1.45;margin:10px 0 0;}" +
-      ".bstlf-consent a{color:#1a6f4a;text-decoration:underline;}" +
-      ".bstlf-submit{width:100%;margin-top:12px;padding:13px;background:#1a6f4a;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;transition:background .15s;}" +
+      ".bstlf-consent a{color:#217b49;text-decoration:underline;}" +
+      ".bstlf-submit{width:100%;margin-top:12px;padding:13px;background:#217b49;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;transition:background .15s;}" +
       ".bstlf-submit:hover{background:#155539;}" +
       ".bstlf-submit:disabled{opacity:.6;cursor:default;}" +
-      ".bstlf-err-msg{color:#c0392b;font-size:12px;min-height:15px;margin-top:6px;}" +
+      ".bstlf-err-msg{color:#c0392b;font-size:12px;margin-top:6px;}" +
       ".bstlf-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}" +
       ".bstlf-done{text-align:center;padding:8px 0;}" +
-      ".bstlf-done h3{font-size:18px;font-weight:700;color:#1a6f4a;margin:0 0 8px;}" +
+      ".bstlf-done h3{font-size:18px;font-weight:700;color:#217b49;margin:0 0 8px;}" +
       ".bstlf-done p{font-size:14px;color:#555;line-height:1.5;margin:0;}";
     (document.head || document.documentElement).appendChild(s);
   }
@@ -382,8 +581,13 @@
         '<button type="button" class="bstlf-close" aria-label="Close">×</button>' +
         '<div class="bstlf-form-wrap">' +
           '<h2 class="bstlf-title" id="bstlf-title">Check availability</h2>' +
-          '<p class="bstlf-sub bstlf-veh"></p>' +
-          '<p class="bstlf-note">We’ll send this straight to the dealer’s sales desk. You’ll hear back by email. No spam from Bestest, ever.</p>' +
+          '<div class="bstlf-car">' +
+            '<img class="bstlf-car-img" alt="" hidden>' +
+            '<div class="bstlf-car-txt"><p class="bstlf-veh"></p><p class="bstlf-car-price"></p><p class="bstlf-car-meta"></p>' +
+              '<p class="bstlf-car-ok"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#217b49"/><path d="M5.6 10.3l2.7 2.7 5.9-6.3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Bestest approved</span></p>' +
+            '</div>' +
+          '</div>' +
+          '<p class="bstlf-note">Ask the dealer to confirm it’s still available. They’ll reply by email.</p>' +
           '<form class="bstlf-form" novalidate>' +
             '<input class="bstlf-hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">' +
             '<div class="bstlf-field bstlf-name-row">' +
@@ -413,6 +617,7 @@
     backdrop.addEventListener('click', function (e) { if (e.target === backdrop) close(); });
     card.addEventListener('click', function (e) { e.stopPropagation(); });
     backdrop.querySelector('.bstlf-close').addEventListener('click', close);
+    backdrop.querySelector('.bstlf-car-img').addEventListener('error', function () { this.hidden = true; });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && backdrop.classList.contains('bstlf-open')) close();
     });
@@ -527,8 +732,18 @@
 
     // Pre-lead the dealer stays anonymous here too (name still rides the payload and
     // GA params, and is revealed in the confirmation). Urgency lives on the VDP; the
-    // modal's job is the payoff promise (.bstlf-note, static in the markup).
+    // modal shows the car (photo, name, price) and one plain line on what happens next.
     backdrop.querySelector('.bstlf-veh').textContent = longName;
+    // Price and mileage share a line; the dealer's city and distance sit under it, read
+    // from the VDP's own location line so the two can never disagree.
+    var milesStr = carMiles();
+    backdrop.querySelector('.bstlf-car-price').textContent = [fmtPrice(price), milesStr].filter(Boolean).join(' · ');
+    var meta = backdrop.querySelector('.bstlf-car-meta');
+    meta.textContent = carPlace();
+    meta.style.display = meta.textContent ? '' : 'none';
+    var img = backdrop.querySelector('.bstlf-car-img');
+    var photo = heroImage();
+    if (photo) { img.src = photo; img.hidden = false; } else { img.hidden = true; }
 
     var openToken = openedAt = Date.now();
     getListedDays(function (days) {
@@ -541,13 +756,26 @@
       'I’d like to know if the ' + longName + ' listed on Bestest' +
       (priceStr ? ' for ' + priceStr : '') + ' is still available.';
 
-    // Personalize the confirmation: name the car, then sell the dealer's vetting.
+    // Confirmation (11/23 v2, lead desk): every lead goes to the dealer, but for most dealers
+    // Jason sends it by hand, so the page promises the email that confirms it's with them,
+    // with no time promise. One message for every car (the page's own notice covers likely-sold).
+    backdrop.querySelector('.bstlf-done h3').textContent = 'Got it';
     backdrop.querySelector('.bstlf-done p').textContent =
-      'We’ve sent your interest in this ' + shortName + ' to ' + (dealer || 'the dealer') +
-      ', a factory-authorized, Bestest-approved Orange County dealer. Expect them to get back to ' +
-      'you shortly. Thanks for using Bestest!';
+      'We’re sending your message to ' + (dealer || 'the dealer') +
+      ', and we’ll email you as soon as it’s with them.';
 
     backdrop.classList.add('bstlf-open');
+    // Grow the message box to fit the prefilled sentence (it was clipped mid-line).
+    // Measured a frame after the modal paints (a same-tick read on first open saw a
+    // zero-width box) and capped so a bad measurement can never blow up the card.
+    var ta = backdrop.querySelector('.bstlf-message');
+    ta.style.height = '';
+    var fit = function () {
+      if (!ta.clientWidth) return;
+      ta.style.height = 'auto';
+      ta.style.height = Math.min(180, ta.scrollHeight + 2) + 'px';
+    };
+    if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(fit); }); else setTimeout(fit, 50);
     track('lead_form_open', ctxParams());
     setTimeout(function () { var n = backdrop.querySelector('.bstlf-first'); if (n) n.focus(); }, 60);
   }

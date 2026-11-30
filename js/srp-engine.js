@@ -1,10 +1,12 @@
-(function(){if(document.getElementById('srp-engine-styles'))return;var s=document.createElement('style');s.id='srp-engine-styles';s.textContent=".bs-bar { width: 100%; padding: 8px 0 4px; min-height: 77px; font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; }\n@media (max-width: 600px) { .bs-bar { min-height: 90px; } }\n.bs-progress { position:fixed; top:0; left:0; right:0; height:3px; background:transparent; z-index:99999; pointer-events:none; opacity:0; transition:opacity .25s ease; overflow:hidden; }\n.bs-progress.bs-show { opacity:1; }\n.bs-progress-fill { height:100%; width:0%; background:#31b56b; transition:width .35s cubic-bezier(.25,.46,.45,.94); box-shadow:0 0 8px rgba(49,181,107,.5); }\n.bs-progress.bs-indeterminate .bs-progress-fill { width:30%; animation:bs-progress-slide 1.4s ease-in-out infinite; transition:none; }\n@keyframes bs-progress-slide { 0% { transform:translateX(-100%); } 100% { transform:translateX(400%); } }\n.bs-pills { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }\n.bs-pills::-webkit-scrollbar { display:none; }\n.bs-pw { position:relative; flex-shrink:0; }\n.bs-pill { display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border:1px solid #d0d0d0; border-radius:20px; font-size:11px; color:#1a1a1a; background:#fff; white-space:nowrap; cursor:pointer; user-select:none; transition:border-color .15s,background .15s; }\n.bs-pill:hover { border-color:#999; }\n.bs-pill.bs-active { background:#1a1a1a; color:#fff; border-color:#1a1a1a; }\n.bs-meta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; line-height:1.4; margin-top:6px; min-height:16px; } @media (max-width: 767px) { .bs-meta { justify-content:flex-start; } } .bs-meta .bsx-allcars { white-space:nowrap; }\n.bs-count { font-size:11px; color:#6b7280; opacity:0; transition:opacity .2s ease; white-space:nowrap; }\n.bs-count.bs-ready { opacity:1; }\n.bs-clearall { font-size:10px; color:#6b7280; cursor:pointer; background:none; border:none; padding:0; display:none; text-decoration:underline; text-underline-offset:2px; white-space:nowrap; }\n.bs-clearall:hover { color:#6b7280; }\n.bs-clearall.bs-vis { display:block; }\n.bs-drop { position:fixed; background:#fff; border:1px solid #e0e0e0; border-radius:12px; padding:16px; min-width:240px; max-width:320px; z-index:9999; box-shadow:0 4px 16px rgba(0,0,0,.08); display:none; }\n.bs-drop.bs-open { display:block; }\n.bs-drop-segment { min-width:300px; max-width:380px; }\n.bs-drop-title { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:#6b7280; margin:0 0 10px; }\n.bs-opts { display:grid; grid-auto-flow:column; grid-template-columns:1fr 1fr; grid-template-rows:repeat(12,auto); gap:4px 12px; max-height:260px; overflow-y:auto; overflow-x:hidden; }\n@media (max-width:600px){ .bs-opts { grid-template-columns:1fr; grid-template-rows:none; grid-auto-flow:row; } }\n.bs-opts.bs-1col { column-count:1; }\n.bs-opt { display:flex; align-items:flex-start; gap:7px; font-size:13px; color:#1a1a1a; cursor:pointer; padding:3px 0; line-height:1.4; break-inside:avoid; -webkit-column-break-inside:avoid; }\n.bs-opt input { width:14px; height:14px; cursor:pointer; flex-shrink:0; margin-top:2px; accent-color:#1a1a1a; }\n.bs-opt.bs-disabled { opacity:.35; cursor:not-allowed; pointer-events:none; }\n.bs-opt.bs-hidden { display:none; }\n.bs-eg { font-size:11px; color:#6b7280; display:block; }\n.bs-model-group, .bs-seg-group { font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#6b7280; padding:8px 0 4px; border-bottom:1px solid #f0f0f0; margin-bottom:2px; }\n.bs-model-group:first-child, .bs-seg-group:first-child { padding-top:0; }\n.bs-empty-msg { font-size:12px; color:#6b7280; padding:8px 4px; line-height:1.5; }\n.bs-foot { margin-top:12px; display:flex; gap:8px; }\n.bs-apply { flex:1; padding:8px; background:#1a1a1a; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; }\n.bs-reset { padding:8px 12px; background:none; color:#6b7280; border:1px solid #e0e0e0; border-radius:8px; font-size:13px; cursor:pointer; }\n.bs-sort-opt { padding:9px 10px; font-size:13px; color:#1a1a1a; cursor:pointer; border-radius:6px; transition:background .1s; display:flex; align-items:center; gap:8px; }\n.bs-sort-opt:hover { background:#f5f5f5; }\n.bs-sort-opt.bs-sel { font-weight:600; }\n.bs-sort-opt.bs-sel::before { content:'\\2713  '; }\n.bs-pag { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:32px; padding-bottom:16px; flex-wrap:wrap; width:100%; }\n.bs-pbtn { min-width:36px; height:36px; padding:0 10px; border:1px solid #e0e0e0; border-radius:8px; background:#fff; font-size:13px; color:#1a1a1a; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:border-color .15s; }\n.bs-pbtn:hover { border-color:#999; }\n.bs-pbtn.bs-cur { background:#1a1a1a; color:#fff; border-color:#1a1a1a; }\n.bs-pbtn:disabled { opacity:.35; cursor:default; }\n.bs-pbtn.bs-ellipsis { border:none; cursor:default; min-width:20px; }\n.bs-pbtn.bs-ellipsis:hover { border:none; }\n.bs-more { display:block; width:100%; max-width:320px; padding:12px; border:1px solid #e0e0e0; border-radius:8px; background:#fff; font-size:14px; color:#1a1a1a; cursor:pointer; margin:24px auto 0; }\n.bs-more:hover { border-color:#999; }\n.w-pagination-wrapper { display:none !important; }\n.bs-total-count { display:none !important; }\n.w-dyn-list { width:100% !important; }\n.w-dyn-items { width:100% !important; min-width:0 !important; grid-template-columns:repeat(3,1fr) !important; }\n@media (max-width:767px) { .w-dyn-items { grid-template-columns:repeat(2,1fr) !important; } }\n@media (max-width:479px) { .w-dyn-items { grid-template-columns:1fr !important; } }\n.w-dyn-item { min-width:0 !important; display:flex !important; flex-direction:column !important; }\n.w-dyn-item.bs-hidden { display:none !important; }\n.car-card { height:100% !important; box-sizing:border-box !important; min-width:0 !important; cursor:pointer !important; }\n.listing-image { aspect-ratio: 4 / 3; object-fit: cover; width: 100%; height: 100%; background: #f0f0f0; }\n.car-card .w-button { width:100% !important; box-sizing:border-box !important; white-space:normal !important; }\n.car-listing-button { background:#1a6f4a !important; }\n";(document.head||document.documentElement).appendChild(s);})();
+(function(){if(document.getElementById('srp-engine-styles'))return;var s=document.createElement('style');s.id='srp-engine-styles';s.textContent=".bs-bar { width: 100%; padding: 8px 0 4px; min-height: 77px; font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; }\n@media (max-width: 600px) { .bs-bar { min-height: 90px; } }\n.bs-progress { position:fixed; top:0; left:0; right:0; height:3px; background:transparent; z-index:99999; pointer-events:none; opacity:0; transition:opacity .25s ease; overflow:hidden; }\n.bs-progress.bs-show { opacity:1; }\n.bs-progress-fill { height:100%; width:0%; background:#217b49; transition:width .35s cubic-bezier(.25,.46,.45,.94); box-shadow:0 0 8px rgba(33,123,73,.5); }\n.bs-progress.bs-indeterminate .bs-progress-fill { width:30%; animation:bs-progress-slide 1.4s ease-in-out infinite; transition:none; }\n@keyframes bs-progress-slide { 0% { transform:translateX(-100%); } 100% { transform:translateX(400%); } }\n.bs-pills { display:flex; align-items:center; gap:8px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }\n.bs-pills::-webkit-scrollbar { display:none; }\n.bs-pw { position:relative; flex-shrink:0; }\n.bs-pill { display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border:1px solid #d0d0d0; border-radius:20px; font-size:11px; color:#1a1a1a; background:#fff; white-space:nowrap; cursor:pointer; user-select:none; transition:border-color .15s,background .15s; }\n.bs-pill:hover { border-color:#999; }\n.bs-pill.bs-active { background:#1a1a1a; color:#fff; border-color:#1a1a1a; }\n.bs-meta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; line-height:1.4; margin-top:6px; min-height:16px; } @media (max-width: 767px) { .bs-meta { justify-content:space-between; } }\n.bs-count { font-size:11px; color:#6b7280; opacity:0; transition:opacity .2s ease; white-space:nowrap; }\n.bs-count.bs-ready { opacity:1; }\n.bs-clearall { display:none; flex-shrink:0; font-family:inherit; font-size:11px; font-weight:500; line-height:1.15; color:#6b7280; cursor:pointer; background:none; border:none; padding:0 2px 0 0; margin:0; text-align:left; text-decoration:none; white-space:nowrap; }\n.bs-clearall:hover { color:#1a1a1a; }\n.bs-clearall.bs-vis { display:inline-block; }\n.bs-chips { display:contents; }\n.bs-chip { display:inline-flex; align-items:center; gap:5px; flex-shrink:0; padding:5px 11px; border:1px solid #217b49; background:#e8f5ee; color:#155539; font-family:inherit; font-size:11px; font-weight:600; line-height:normal; border-radius:20px; white-space:nowrap; cursor:pointer; }\n.bs-chip:hover { border-color:#155539; }\n.bs-chip .bs-chip-x { font-size:10px; line-height:1; }\n.bs-pw.bs-hidden { display:none; }\n.bs-drop { position:fixed; background:#fff; border:1px solid #e0e0e0; border-radius:12px; padding:16px; min-width:240px; max-width:320px; z-index:9999; box-shadow:0 4px 16px rgba(0,0,0,.08); display:none; }\n.bs-drop.bs-open { display:block; }\n.bs-drop-segment { min-width:300px; max-width:380px; }\n.bs-drop-title { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:#6b7280; margin:0 0 10px; }\n.bs-opts { display:grid; grid-auto-flow:column; grid-template-columns:1fr 1fr; grid-template-rows:repeat(12,auto); gap:4px 12px; max-height:260px; overflow-y:auto; overflow-x:hidden; }\n@media (max-width:600px){ .bs-opts { grid-template-columns:1fr; grid-template-rows:none; grid-auto-flow:row; } }\n.bs-opts.bs-1col { column-count:1; }\n.bs-opt { display:flex; align-items:flex-start; gap:7px; font-size:13px; color:#1a1a1a; cursor:pointer; padding:3px 0; line-height:1.4; break-inside:avoid; -webkit-column-break-inside:avoid; }\n.bs-opt input { width:14px; height:14px; cursor:pointer; flex-shrink:0; margin-top:2px; accent-color:#1a1a1a; }\n.bs-opt.bs-disabled { opacity:.35; cursor:not-allowed; pointer-events:none; }\n.bs-opt.bs-hidden { display:none; }\n.bs-eg { font-size:11px; color:#6b7280; display:block; }\n.bs-model-group, .bs-seg-group { font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#6b7280; padding:8px 0 4px; border-bottom:1px solid #f0f0f0; margin-bottom:2px; }\n.bs-model-group:first-child, .bs-seg-group:first-child { padding-top:0; }\n.bs-empty-msg { font-size:12px; color:#6b7280; padding:8px 4px; line-height:1.5; }\n.bs-foot { margin-top:12px; display:flex; gap:8px; }\n.bs-apply { flex:1; padding:8px; background:#1a1a1a; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; }\n.bs-reset { padding:8px 12px; background:none; color:#6b7280; border:1px solid #e0e0e0; border-radius:8px; font-size:13px; cursor:pointer; }\n.bs-sort-opt { padding:9px 10px; font-size:13px; color:#1a1a1a; cursor:pointer; border-radius:6px; transition:background .1s; display:flex; align-items:center; gap:8px; }\n.bs-sort-opt:hover { background:#f5f5f5; }\n.bs-sort-opt.bs-sel { font-weight:600; }\n.bs-sort-opt.bs-sel::before { content:'\\2713  '; }\n.bs-pag { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:32px; padding-bottom:16px; flex-wrap:wrap; width:100%; }\n.bs-pbtn { min-width:36px; height:36px; padding:0 10px; border:1px solid #e0e0e0; border-radius:8px; background:#fff; font-size:13px; color:#1a1a1a; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:border-color .15s; }\n.bs-pbtn:hover { border-color:#999; }\n.bs-pbtn.bs-cur { background:#1a1a1a; color:#fff; border-color:#1a1a1a; }\n.bs-pbtn:disabled { opacity:.35; cursor:default; }\n.bs-pbtn.bs-ellipsis { border:none; cursor:default; min-width:20px; }\n.bs-pbtn.bs-ellipsis:hover { border:none; }\n.bs-proof { margin:8px 0 2px; font:600 12.5px/1.45 Montserrat,sans-serif; color:#155539; }\n.bs-proof span { display:block; font-weight:500; color:#4a5160; }\n.bs-more { display:block; width:100%; max-width:320px; padding:12px; border:1px solid #e0e0e0; border-radius:8px; background:#fff; font-size:14px; color:#1a1a1a; cursor:pointer; margin:24px auto 0; }\n.bs-more:hover { border-color:#999; }\n.w-pagination-wrapper { display:none !important; }\n.bs-total-count { display:none !important; }\n.w-dyn-list { width:100% !important; }\n.w-dyn-items { width:100% !important; min-width:0 !important; grid-template-columns:repeat(3,1fr) !important; }\n@media (max-width:767px) { .w-dyn-items { grid-template-columns:repeat(2,1fr) !important; } }\n@media (max-width:479px) { .w-dyn-items { grid-template-columns:1fr !important; } }\n.w-dyn-item { min-width:0 !important; display:flex !important; flex-direction:column !important; }\n.w-dyn-item.bs-hidden { display:none !important; }\n.car-card { height:100% !important; box-sizing:border-box !important; min-width:0 !important; cursor:pointer !important; }\n.listing-image { aspect-ratio: 4 / 3; object-fit: cover; width: 100%; height: 100%; background: #f0f0f0; }\n.car-card .w-button { width:100% !important; box-sizing:border-box !important; white-space:normal !important; }\n.car-listing-button { background:#217b49 !important; }\n";(document.head||document.documentElement).appendChild(s);})();
 // Early image hydration for the server-rendered first-page cards: runs immediately on
 // script execute (post-HTML-parse via defer). The server markup ships a placeholder SVG in
 // the <img> and the real Cloudinary URL in a sibling .hero_image_url text node, so swap the
 // real (w_480) URL in NOW and eager/high-priority the first card. This gives a real LCP image
 // painting at parse time, before the feed fetch + render pipeline runs.
-(function(){var items=document.querySelectorAll('.collection-list-2 .w-dyn-item');if(!items.length)return;Array.prototype.forEach.call(items,function(item,idx){var img=item.querySelector('.listing-image');if(!img)return;var urlEl=item.querySelector('.hero_image_url');var url=urlEl?urlEl.textContent.trim():'';if(url)img.src=url.replace(/w_\d+/,'w_480');else if(img.src)img.src=img.src.replace(/w_\d+/,'w_480');img.decoding='async';if(idx===0){img.loading='eager';img.setAttribute('fetchpriority','high');}else{img.loading='lazy';}});})();
+// 11/14: the templates now ship the real photo in the <img> (bound src + alt), so only the old placeholder
+// markup still needs its URL swapped in; a real src is left as served, so the engine's page-1 cards reuse it.
+(function(){var items=document.querySelectorAll('.collection-list-2 .w-dyn-item');if(!items.length)return;Array.prototype.forEach.call(items,function(item,idx){var img=item.querySelector('.listing-image');if(!img)return;var placeholder=!img.getAttribute('src')||/placeholder/.test(img.getAttribute('src'));if(placeholder){var urlEl=item.querySelector('.hero_image_url');var url=urlEl?urlEl.textContent.trim():'';if(url)img.src=url.replace(/w_\d+/,'w_480');else if(img.src)img.src=img.src.replace(/w_\d+/,'w_480');}img.decoding='async';if(idx===0){img.loading='eager';img.setAttribute('fetchpriority','high');}else{img.loading='lazy';}});})();
 (function(){
   // ── Inventory feed ──────────────────────────────────────────────────────────
   // Single compact JSON of every synced listing, built by build_inventory_json.py and
@@ -22,9 +24,94 @@
   resolveModeFromWindow();
   if(!document.querySelector('.collection-list-2'))return;
   var PER_PAGE=24, MOBILE_PER_PAGE=PER_PAGE, BROAD_USED_CARS_PATH='/used-cars';
+  // Server card order (Webflow's list: photos updated, newest first), read before any re-render. On the default,
+  // unfiltered view page 1 keeps these cars in this order and the server cards stay in place, so the first paint
+  // is the settled page (11/14: no card swap, no second photo download; crawlers and shoppers see the same page 1).
+  var SERVER_RANK={}, SERVER_COUNT=0, firstRender=true;
+  // ── Hybrid scroll + return-to-place (2026-11-23, Jason) ─────────────────────
+  // Phones: more cards load on their own as the shopper nears the end of the list, for the first AUTO_BATCHES
+  // batches (72 cars); after that the "Show N more" button takes over, so the content under the grid stays
+  // reachable. New cards are appended, never re-rendered, so nothing above them moves or reloads.
+  // Back from a car page (browser Back or the VDP's "Search results" crumb, which is history.back()) lands on
+  // the same card at the same height: the list depth, page and the card's position are saved on the way out.
+  var AUTO_BATCHES=3, appendFrom=-1, moreObserver=null, userScrolled=false, lastWidth=window.innerWidth;
+  var RETURN_KEY='bs_return_v1', RETURN_TTL_MS=30*60*1000, pendingReturn=null;
+  function returnPath(){return window.location.pathname+window.location.search;}
+  function navType(){try{var n=performance.getEntriesByType('navigation')[0];return n?n.type:'';}catch(e){return '';}}
+  function readReturn(){try{var raw=sessionStorage.getItem(RETURN_KEY);if(!raw)return null;var p=JSON.parse(raw);if(!p||p.path!==returnPath()||Date.now()-p.t>RETURN_TTL_MS)return null;return p;}catch(e){return null;}}
+  function saveReturn(href,top){try{sessionStorage.setItem(RETURN_KEY,JSON.stringify({path:returnPath(),href:href||'',top:typeof top==='number'?Math.round(top):null,shown:state.shown,page:state.page,y:Math.round(window.pageYOffset),t:Date.now()}));}catch(e){}}
+  function clearReturn(){try{sessionStorage.removeItem(RETURN_KEY);}catch(e){}}
+  function restorePlace(p){
+    var container=getInventoryGrid(), target=null;
+    if(container&&p.href){var items=container.querySelectorAll('.w-dyn-item');for(var i=0;i<items.length;i++){if(cardHref(items[i])===p.href){target=items[i];break;}}}
+    var touched=false, stop=function(){touched=true;};
+    window.addEventListener('touchstart',stop,{passive:true,once:true});window.addEventListener('wheel',stop,{passive:true,once:true});
+    function go(){
+      if(touched)return;
+      if(target&&document.body.contains(target)){var y=target.getBoundingClientRect().top+window.pageYOffset-(typeof p.top==='number'?p.top:120);window.scrollTo(0,Math.max(0,y));}
+      else window.scrollTo(0,p.y||0);
+    }
+    go();
+    if(window.requestAnimationFrame)window.requestAnimationFrame(go);
+    setTimeout(go,350);   // once more after images and late blocks above the grid settle
+  }
+  function loadMore(){appendFrom=state.shown;state.shown+=MOBILE_PER_PAGE;render();}
+  // Card proof lines (decision hubs, 2026-11-23). A hub's server HTML carries a list of every car it covers
+  // (#bs-hub-list): the list's data-lines holds the distinct lines, each row's data-p the indexes of that car's
+  // lines ("0,7"). The same facts the no-JS list carries go on the card, under the name. Pages without the list
+  // are untouched.
+  var proofMap=null;
+  function loadProof(){
+    proofMap={};
+    var t=document.getElementById('bs-hub-list');if(!t)return;
+    var lines;try{lines=JSON.parse(t.getAttribute('data-lines')||'[]');}catch(e){return;}
+    var rows=t.querySelectorAll('[data-p]');
+    for(var i=0;i<rows.length;i++){
+      var a=rows[i].querySelector('a[href^="/used/"]');if(!a)continue;
+      var out=[];rows[i].getAttribute('data-p').split(',').forEach(function(x){var l=lines[parseInt(x,10)];if(l)out.push(l);});
+      if(out.length)proofMap[a.getAttribute('href')]=out;
+    }
+  }
+  function decorateProof(cards){
+    if(proofMap===null)loadProof();
+    for(var i=0;i<cards.length;i++){
+      var c=cards[i];if(c.querySelector('.bs-proof'))continue;
+      var p=proofMap[cardHref(c)];if(!p)continue;
+      var before=c.querySelector('.text-block-4')||c.querySelector('.price');if(!before)continue;
+      var el=document.createElement('div');el.className='bs-proof';el.appendChild(document.createTextNode(p[0]+' '));
+      if(p.length>1){var sp=document.createElement('span');sp.textContent=p.slice(1).join(' · ');el.appendChild(sp);}
+      before.parentNode.insertBefore(el,before);
+    }
+  }
+  // Watch the "more" button and load the next batch as it nears the screen. Only inside the first AUTO_BATCHES
+  // batches, and never before the shopper has scrolled at all (the first scroll calls this again).
+  function watchMore(){
+    if(moreObserver){moreObserver.disconnect();moreObserver=null;}
+    var btn=document.getElementById('bs-more');
+    if(!btn||!userScrolled||state.shown>=AUTO_BATCHES*MOBILE_PER_PAGE||!('IntersectionObserver' in window))return;
+    moreObserver=new IntersectionObserver(function(entries){
+      for(var i=0;i<entries.length;i++){if(entries[i].isIntersecting){loadMore();return;}}
+    },{rootMargin:'0px 0px 900px 0px'});
+    moreObserver.observe(btn);
+  }
+  (function(){var seen={};[].forEach.call(document.querySelectorAll('.collection-list-2 .w-dyn-item'),function(it){var a=it.querySelector('a[href^="/used/"]');var h=a&&a.getAttribute('href');if(h&&!(h in seen)){seen[h]=1;SERVER_RANK[h]=SERVER_COUNT++;}});})();
+  function cardHref(it){var a=it.querySelector('a[href^="/used/"]');return a?a.getAttribute('href'):'';}
   var SEGMENT_TO_SLUG={'Compact Car':'/used-cars/best-used-compact-cars','Midsize/Full-size Car':'/used-cars/best-used-midsize-cars','Subcompact SUV':'/used-cars/best-used-subcompact-suvs','Compact SUV':'/used-cars/best-used-compact-suvs','Midsize SUV':'/used-cars/best-used-midsize-suvs','Full-Size SUV':'/used-cars/best-used-full-size-suvs','Compact/Midsize Truck':'/used-cars/best-used-midsize-trucks','Full-Size Truck':'/used-cars/best-used-full-size-trucks',Minivan:'/used-cars/best-used-minivans','Electric Vehicles':'/used-cars/best-used-electric-vehicles',Hybrids:'/used-cars/best-used-hybrids','Luxury Small Car':'/used-cars/best-used-luxury-small-cars','Luxury Midsize Car':'/used-cars/best-used-luxury-midsize-cars','Luxury Full-Size Car':'/used-cars/best-used-luxury-full-size-cars','Luxury Subcompact SUV':'/used-cars/best-used-luxury-subcompact-suvs','Luxury Compact SUV':'/used-cars/best-used-luxury-compact-suvs','Luxury Midsize SUV':'/used-cars/best-used-luxury-midsize-suvs','Luxury Full-Size SUV':'/used-cars/best-used-luxury-full-size-suvs'};
   var state={make:[],model:[],segment:[],body_style:[],powertrain:[],price:[],miles:[],year:[],certified:[],page:1,shown:MOBILE_PER_PAGE};
-  var sortKey='', allItems=[], filtered=[], bsLock=false, loadComplete=false, hasActiveQuery=false, urlSyncReady=false;
+  var sortKey='', defaultSortKey='', allItems=[], filtered=[], bsLock=false, loadComplete=false, hasActiveQuery=false, urlSyncReady=false;
+  // SRP streamline (2026-11-05, SRP-STREAMLINE-SPEC): the page's scope (BS_PREFILTER) and the shopper's make / model /
+  // powertrain / body-style picks render as active chips (`Toyota ✕`) at the front of the pill row; the pill for a key
+  // is hidden while its chip is up. On a scoped landing page any change to the scope (✕, Clear all, a second model)
+  // navigates UP to the parent page (the city hub, else /used-cars) with the full query, so URL, H1 and cards agree.
+  var CHIP_KEYS=['make','model','powertrain','body_style'];
+  var PREFILTER=(window.BS_PREFILTER&&typeof window.BS_PREFILTER==='object')?window.BS_PREFILTER:null;
+  function isScoped(){if(!PREFILTER)return false;for(var k in PREFILTER)if(Array.isArray(PREFILTER[k])&&PREFILTER[k].length)return true;return false;}
+  function parentPath(){if(typeof window.BS_PARENT_URL==='string'&&window.BS_PARENT_URL)return window.BS_PARENT_URL;if(window.BS_CITY&&window.BS_CITY.slug)return '/best-used/'+window.BS_CITY.slug;return BROAD_USED_CARS_PATH;}
+  function chipKeys(){var ks=CHIP_KEYS.slice();if(PREFILTER)for(var k in PREFILTER)if(ks.indexOf(k)===-1&&Array.isArray(PREFILTER[k])&&PREFILTER[k].length)ks.push(k);return ks;}
+  function inScope(key,val){return !!(PREFILTER&&Array.isArray(PREFILTER[key])&&PREFILTER[key].indexOf(val)!==-1);}
+  function scopeIntact(){if(!PREFILTER)return true;for(var k in PREFILTER){if(!Array.isArray(PREFILTER[k])||!PREFILTER[k].length)continue;if(!arrEq(state[k]||[],PREFILTER[k]))return false;}return true;}
+  function fullQuery(){var parts=[];FILTERS.forEach(function(f){if(IS_SRP&&f.key==='segment')return;var vals=state[f.key];if(vals&&vals.length){var p=new URLSearchParams();p.set(f.key,vals.join(','));parts.push(p.toString());}});if(sortKey&&sortKey!==defaultSortKey){var q=new URLSearchParams();q.set('sort',sortKey);parts.push(q.toString());}return parts.length?'?'+parts.join('&'):'';}
+  function leaveForParent(){window.location.href=parentPath()+fullQuery();}
   // 'Hybrids' is a virtual segment (a RAV4 Hybrid stays a Compact SUV): it matches by powertrain and navigates to the
   // hybrid SRP, whose page runs in BS_BROAD + BS_PREFILTER mode (2026-10-09).
   var HYBRID_PT=['HEV','Hybrid','PHEV','Plug-in Hybrid','Plug-In Hybrid'];
@@ -134,6 +221,7 @@
     var rawSort=params.get('sort');
     // City/combo pages (window.BS_CITY) default to nearest-first; everything else default order.
     var cityDefault=(window.BS_CITY&&typeof window.BS_CITY.lat==='number')?'distance-asc':'';
+    defaultSortKey=cityDefault;
     if(rawSort){var validSorts=SORTS.map(function(s){return s.v;});sortKey=validSorts.indexOf(rawSort)!==-1?rawSort:cityDefault;} else sortKey=cityDefault;
   }
   function arrEq(a,b){if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length)return false;var x=a.slice().sort(),y=b.slice().sort();for(var i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true;}
@@ -147,7 +235,7 @@
       var vals=state[f.key];
       if(vals&&vals.length){var p=new URLSearchParams();p.set(f.key,vals.join(','));parts.push(p.toString());}
     });
-    if(sortKey){var p=new URLSearchParams();p.set('sort',sortKey);parts.push(p.toString());}
+    if(sortKey&&sortKey!==defaultSortKey){var p=new URLSearchParams();p.set('sort',sortKey);parts.push(p.toString());}   // the page default sort is not a query
     return parts.length?'?'+parts.join('&'):'';
   }
   function syncStateToURL(){if(!urlSyncReady)return;var qs=buildQueryString();var newUrl=window.location.pathname+qs+window.location.hash;if(newUrl!==window.location.pathname+window.location.search+window.location.hash)window.history.replaceState(null,'',newUrl);}
@@ -186,25 +274,33 @@
   // ── Card construction ───────────────────────────────────────────────────────
   // Mirrors the live Webflow card markup verbatim so distance.js (.car-card data-attrs),
   // styles, and any downstream JS keep working. Trust-badge row is the static BADGE_TEXT.
+  // 11/14: cards use the feed's own photo URL (w_640), the same one the template's <img> serves, so a re-render
+  // hits the browser cache instead of downloading a second size (and Cloudinary builds one version per car).
+  // Card heading = the feed's full name (t, e.g. "2022 Honda CR-V Hybrid EX-L") minus the trim, so the variant
+  // (Hybrid, Prime, Plug-in Hybrid) stays in the heading like on the server cards (TECH-NOTES Always 17,
+  // webflow_push.ymm_heading, 11/14). When the variant sits inside the trim ("Limited HEV"), the longest leading run of
+  // trim words that ends the name is cut. Falls back to year make model.
+  function cardHeading(d){
+    var ymm=(d.year+' '+d.make+' '+d.model).replace(/\s+/g,' ').trim();
+    var t=String(d.title||'').replace(/\s+/g,' ').trim(), w=String(d.trim||'').split(/\s+/).filter(Boolean);
+    if(!t)return ymm;
+    for(var k=w.length;k>0;k--){var tail=' '+w.slice(0,k).join(' ');if(t.length>tail.length&&t.slice(-tail.length)===tail){var h=t.slice(0,-tail.length).trim();return h.indexOf(ymm)===0?h:ymm;}}
+    return (!w.length&&t.indexOf(ymm)===0)?t:ymm;
+  }
   function cardHTML(d){
-    var heading=(d.year+' '+d.make+' '+d.model).replace(/\s+/g,' ').trim();
+    var heading=cardHeading(d);
+    var full=(d.title&&d.title.indexOf(heading)===0)?d.title:(heading+' '+(d.trim||'')).trim();
     return '<div role="listitem" class="w-dyn-item">'+
       '<div data-body-type="'+escAttr(d.body_type)+'" data-dealer-city="'+escAttr(d.city)+'" data-dealer-lat="'+(d.lat!=null?d.lat:'')+'" data-dealer-lng="'+(d.lng!=null?d.lng:'')+'" data-photo-count="'+(d.photoCount||0)+'" class="car-card">'+
-        '<div class="hero_image_url">'+escHtml(d.img)+'</div>'+
-        '<a href="'+escAttr(d.href)+'" aria-label="'+escAttr('View '+heading)+'" class="listing-image-wrapper w-inline-block">'+
-          '<img src="'+escAttr(d.imgSmall)+'" loading="lazy" decoding="async" alt="'+escAttr(heading)+'" class="listing-image"/>'+
+        '<a href="'+escAttr(d.href)+'" aria-label="'+escAttr('View '+full)+'" class="listing-image-wrapper w-inline-block">'+
+          '<img src="'+escAttr(d.img||d.imgSmall)+'" loading="lazy" decoding="async" alt="'+escAttr(full)+'" class="listing-image"/>'+
         '</a>'+
         '<div class="car-listing-name-wrapper">'+
-          '<h2 class="heading">'+escHtml(heading)+'</h2>'+
+          '<h3 class="heading">'+escHtml(heading)+'</h3>'+
           '<div class="div-block-10"><div class="text-block-2">'+escHtml(d.trim)+'</div><div class="text-block-14">•</div><div class="miles">'+escHtml(fmtMiles(d.miles))+'</div></div>'+
           
           '<div class="price">'+escHtml(fmtPrice(d.price))+'</div>'+
-          '<div class="text-block-15">'+escHtml(d.make)+'</div>'+
-          '<div class="text-block-16">'+escHtml(d.year)+'</div>'+
-          '<div class="text-block-17">'+escHtml(d.powertrain)+'</div>'+
-          '<div class="text-block-18">'+escHtml(d.segment)+'</div>'+
-          '<div class="text-block-19">'+escHtml(d.model)+'</div>'+
-          '<div class="div-block-11"><a href="'+escAttr(d.href)+'" aria-label="'+escAttr('See listing: '+heading)+'" class="primary-button car-listing-button w-button">See listing</a><div class="text-block-7">'+BADGE_TEXT+'</div></div>'+
+          '<div class="div-block-11"><a href="'+escAttr(d.href)+'" aria-label="'+escAttr('See listing: '+full)+'" class="primary-button car-listing-button w-button">See listing</a><div class="text-block-7">'+BADGE_TEXT+'</div></div>'+
         '</div>'+
       '</div>'+
     '</div>';
@@ -225,7 +321,9 @@
     }).join('');
     var sortOptsHTML=SORTS.map(function(s){var sel=s.v===sortKey?' bs-sel':'';return '<div class="bs-sort-opt'+sel+'" data-sort="'+s.v+'">'+s.label+'</div>';}).join('');
     var sortPillHTML=['<div class="bs-pw">','<div class="bs-pill" data-f="sort" id="bsp-sort">','Sort ',CHEVRON,'</div>','<div class="bs-drop" id="bsd-sort">','<p class="bs-drop-title">Sort by</p>','<div class="bs-opts bs-1col">'+sortOptsHTML+'</div>','<div class="bs-foot">','<button class="bs-reset" data-f="sort">Clear sort</button>','</div>','</div>','</div>'].join('');
-    return ['<div class="bs-bar" id="bs-bar">','<div class="bs-pills">'+pillsHTML+sortPillHTML+'</div>','<div class="bs-meta">','<span class="bs-count" id="bs-count"></span>','<button class="bs-clearall" id="bs-clearall">Clear all filters</button>','</div>','</div>'].join('');
+    // Pill row: `Clear`/`all` (two lines, only while something is active), then the scope/shopper chips, then the pills.
+    // Meta row: `{N} Bestest listings` left; zip-pill.js adds `📍 {City}` on the right. Nothing else.
+    return ['<div class="bs-bar" id="bs-bar">','<div class="bs-pills">','<button class="bs-clearall" id="bs-clearall" type="button" aria-label="Clear all filters">Clear<br>all</button>','<span class="bs-chips" id="bs-chips"></span>'+pillsHTML+sortPillHTML+'</div>','<div class="bs-meta">','<span class="bs-count" id="bs-count"></span>','</div>','</div>'].join('');
   }
   function refilterPreservingState(){
     hasActiveQuery=isQueryActive();
@@ -246,7 +344,7 @@
     if(window.BestestDistance&&typeof window.BestestDistance.getUserLatLng==='function'){var u=window.BestestDistance.getUserLatLng();if(u&&typeof u.lat==='number'&&typeof u.lng==='number')return u;}
     return null;
   }
-  function defaultSort(pairs){pairs.sort(function(a,b){var aRich=a.data.photoCount>=15?1:0;var bRich=b.data.photoCount>=15?1:0;if(aRich!==bRich)return bRich-aRich;return b.data.photosModifiedTime-a.data.photosModifiedTime;});}
+  function defaultSort(pairs){var useServer=SERVER_COUNT>0&&!isQueryActive();pairs.sort(function(a,b){if(useServer){var ra=SERVER_RANK[a.data.href],rb=SERVER_RANK[b.data.href],ia=ra!==undefined,ib=rb!==undefined;if(ia&&ib)return ra-rb;if(ia!==ib)return ia?-1:1;}var aRich=a.data.photoCount>=15?1:0;var bRich=b.data.photoCount>=15?1:0;if(aRich!==bRich)return bRich-aRich;return b.data.photosModifiedTime-a.data.photosModifiedTime;});}
   function sortItems(items){
     var pairs=items.map(function(rec){return {item:rec,data:rec};});
     if(sortKey==='distance-asc'){
@@ -278,8 +376,8 @@
     }
     return pairs.map(function(p){return p.item;});
   }
-  function isQueryActive(){if(sortKey)return true;for(var i=0;i<FILTERS.length;i++){if(IS_SRP&&FILTERS[i].key==='segment')continue;if(state[FILTERS[i].key].length)return true;}return false;}
-  function applyFilters(){refilterPreservingState();state.page=1;state.shown=MOBILE_PER_PAGE;syncStateToURL();render();}
+  function isQueryActive(){for(var i=0;i<FILTERS.length;i++){if(IS_SRP&&FILTERS[i].key==='segment')continue;if(state[FILTERS[i].key].length)return true;}return false;}
+  function applyFilters(){if(isScoped()&&!scopeIntact()){leaveForParent();return;}refilterPreservingState();state.page=1;state.shown=MOBILE_PER_PAGE;syncStateToURL();render();}
   function computeAvailability(targetFilterKey){
     var bodyValsForFilter=targetFilterKey==='body_style'?[]:expandFilterValues(getFilterByKey('body_style'),state.body_style);
     var ptValsForFilter=targetFilterKey==='powertrain'?[]:expandFilterValues(getFilterByKey('powertrain'),state.powertrain);
@@ -386,6 +484,14 @@
     PER_PAGE=24;MOBILE_PER_PAGE=PER_PAGE;
     state.shown=MOBILE_PER_PAGE;
     readURLParams();
+    if(navType()==='back_forward'){
+      pendingReturn=readReturn();
+      if(pendingReturn){
+        state.shown=Math.max(MOBILE_PER_PAGE,parseInt(pendingReturn.shown,10)||MOBILE_PER_PAGE);
+        state.page=Math.max(1,parseInt(pendingReturn.page,10)||1);
+        try{window.history.scrollRestoration='manual';}catch(e){}
+      }
+    } else clearReturn();
     dynList.insertAdjacentHTML('beforebegin',buildHTML());
     setup();
     urlSyncReady=true;
@@ -397,24 +503,55 @@
     if(!feedReady)return; // keep server-rendered cards until the feed is in
     var visible;
     if(mobile)visible=filtered.slice(0,state.shown);
-    else {var s=(state.page-1)*PER_PAGE;visible=filtered.slice(s,s+PER_PAGE);}
-    var html='';
-    for(var i=0;i<visible.length;i++)html+=cardHTML(visible[i]);
-    container.innerHTML=html;
+    else {if((state.page-1)*PER_PAGE>=filtered.length)state.page=1;var s=(state.page-1)*PER_PAGE;visible=filtered.slice(s,s+PER_PAGE);}
+    var keep=false, from=appendFrom;appendFrom=-1;
+    // First render only, page 1, the page's own default sort (city pages: nearest to the city centre, which is the
+    // order the template's list is already in): keep the server cards when they are exactly this page. The card-by-card
+    // href check is the guard, so a shared link with filters or a different sort still renders fresh (11/14).
+    if(firstRender&&sortKey===defaultSortKey&&state.page===1&&visible.length){
+      var server=container.querySelectorAll('.w-dyn-item');
+      if(server.length>=visible.length){keep=true;for(var k=0;k<visible.length;k++){if(cardHref(server[k])!==visible[k].href){keep=false;break;}}}
+      if(keep)for(var x=server.length-1;x>=visible.length;x--)server[x].parentNode.removeChild(server[x]);
+    }
+    firstRender=false;
+    // "More" on a phone appends the new cards; everything already on screen stays as it is.
+    var append=!keep&&mobile&&from>0&&from<visible.length&&container.querySelectorAll('.w-dyn-item').length===from;
+    if(append){
+      var more='';
+      for(var a=from;a<visible.length;a++)more+=cardHTML(visible[a]);
+      container.insertAdjacentHTML('beforeend',more);
+    } else if(!keep){
+      var html='';
+      for(var i=0;i<visible.length;i++)html+=cardHTML(visible[i]);
+      container.innerHTML=html;
+    }
+    document.documentElement.classList.add('bs-srp-ready');
     var cards=container.querySelectorAll('.w-dyn-item');
     // First visible card image is the LCP candidate; eager-load + boost priority.
     // Re-applied every render since filter/sort changes which card is first.
     for(var j=0;j<cards.length;j++){var img=cards[j].querySelector('.listing-image');if(img){if(j===0){img.loading='eager';img.setAttribute('fetchpriority','high');}else{img.loading='lazy';img.removeAttribute('fetchpriority');}}}
     makeCardsClickable(cards);
+    decorateProof(cards);
     if(window.BestestDistance&&typeof window.BestestDistance.refresh==='function')window.BestestDistance.refresh();
     updateCount();updatePills();renderPag(mobile);
+    try{document.dispatchEvent(new CustomEvent('bestest:render'));}catch(e){}   // bsx-band re-syncs its model chips
     injectItemListSchema(visible);
+    if(pendingReturn){var back=pendingReturn;pendingReturn=null;restorePlace(back);}
   }
   // ItemList JSON-LD for the rendered page of results. The SRP is client-rendered,
   // so schema injected here is exactly what Google's renderer indexes; refreshed on
   // every render so it tracks the visible filter/sort/page state.
+  // 11/14: the page's own HTML now carries the card list (microdata on segment SRPs and /used-cars, the city pages'
+  // JSON-LD from local_page_meta.py), so a second, runtime ItemList only competes with it. Skip when one is there.
+  function hasStaticItemList(){
+    if(document.querySelector('[itemtype="https://schema.org/ItemList"]'))return true;
+    var s=document.querySelectorAll('script[type="application/ld+json"]:not(#bs-itemlist-schema)');
+    for(var i=0;i<s.length;i++){if(/"@type"\s*:\s*"ItemList"/.test(s[i].textContent||''))return true;}
+    return false;
+  }
   function injectItemListSchema(visible){
     try{
+      if(hasStaticItemList()){var old=document.getElementById('bs-itemlist-schema');if(old)old.remove();return;}
       var items=[];
       for(var i=0;i<visible.length;i++){
         items.push({'@type':'ListItem','position':i+1,'name':visible[i].title,'url':location.origin+visible[i].href});
@@ -428,14 +565,16 @@
   function renderPag(mobile){
     var old=document.getElementById('bs-pag');if(old)old.remove();
     var oldMore=document.getElementById('bs-more');if(oldMore)oldMore.remove();
+    if(moreObserver){moreObserver.disconnect();moreObserver=null;}
     var anchor=getInventoryList();if(!anchor)return;
     if(mobile){
       if(state.shown<filtered.length){
         var btn=document.createElement('button');btn.id='bs-more';btn.className='bs-more';
         var remaining=filtered.length-state.shown;
         btn.textContent='Show '+Math.min(remaining,MOBILE_PER_PAGE)+' more';
-        btn.onclick=function(){state.shown+=MOBILE_PER_PAGE;render();};
+        btn.onclick=loadMore;
         anchor.after(btn);
+        watchMore();
       }
       return;
     }
@@ -467,10 +606,27 @@
     var ca=document.getElementById('bs-clearall');
     if(ca){var active=isQueryActive();active?ca.classList.add('bs-vis'):ca.classList.remove('bs-vis');}
   }
+  // Chips (scope + shopper picks). Segment SRPs filter models in the band, so no make/model chips there.
+  function renderChips(){
+    var box=document.getElementById('bs-chips');if(!box)return;
+    var html='';
+    chipKeys().forEach(function(k){var f=getFilterByKey(k);if(!f||IS_SRP&&(k==='segment'||k==='make'||k==='model'||k==='body_style'))return;(state[k]||[]).forEach(function(v){html+='<button type="button" class="bs-chip" data-f="'+escAttr(k)+'" data-v="'+escAttr(v)+'" aria-label="Remove '+escAttr(optLabel(f,v))+'">'+escHtml(optLabel(f,v))+' <span class="bs-chip-x" aria-hidden="true">✕</span></button>';});});
+    box.innerHTML=html;
+  }
+  function removeChip(k,v){
+    if(isScoped()&&inScope(k,v)){var rest=state[k].filter(function(x){return x!==v;});state[k]=rest;if(k==='make')state.model=state.model.filter(function(m){var parents=MAKES_BY_MODEL[m]||[];return parents.some(function(mk){return state.make.indexOf(mk)!==-1;});});leaveForParent();return;}
+    state[k]=state[k].filter(function(x){return x!==v;});
+    if(k==='make'&&state.model.length){state.model=state.model.filter(function(m){var parents=MAKES_BY_MODEL[m]||[];if(!state.make.length)return false;return parents.some(function(mk){return state.make.indexOf(mk)!==-1;});});}
+    document.querySelectorAll('#bsd-'+k+' input').forEach(function(cb){cb.checked=state[k].indexOf(cb.value)!==-1;});
+    applyFilters();
+  }
   function updatePills(){
+    renderChips();
+    var ck=chipKeys();
     FILTERS.forEach(function(f){
       var pill=document.getElementById('bsp-'+f.key);if(!pill)return;
       var n=state[f.key].length;
+      var pw=pill.closest('.bs-pw');if(pw)pw.classList.toggle('bs-hidden',ck.indexOf(f.key)!==-1&&n>0);   // its chip is up: no 'Make · Toyota' duplicate
       pill.classList.toggle('bs-active',n>0);
       var tn=pill.firstChild;
       if(tn&&tn.nodeType===3)tn.textContent=(n===0||f.opts.length===1)?f.label+' ':n===1?f.label+' · '+optLabel(f,state[f.key][0])+' ':f.label+' · '+n+' ';
@@ -486,7 +642,8 @@
   function setup(){
     document.addEventListener('mousedown',function(e){
       if(e.isTrusted===false)return;
-      var pill=e.target.closest('.bs-pill'), sortOpt=e.target.closest('.bs-sort-opt'), apply=e.target.closest('.bs-apply'), reset=e.target.closest('.bs-reset'), clearall=e.target.closest('#bs-clearall'), inBar=e.target.closest('.bs-bar');
+      var pill=e.target.closest('.bs-pill'), sortOpt=e.target.closest('.bs-sort-opt'), apply=e.target.closest('.bs-apply'), reset=e.target.closest('.bs-reset'), clearall=e.target.closest('#bs-clearall'), chip=e.target.closest('.bs-chip'), inBar=e.target.closest('.bs-bar');
+      if(chip){e.stopImmediatePropagation();e.preventDefault();bsLock=false;closeAll(true);removeChip(chip.dataset.f,chip.dataset.v);return;}
       if(pill){
         e.stopImmediatePropagation();
         var f=pill.dataset.f;
@@ -527,16 +684,23 @@
       }
       if(clearall){
         e.stopImmediatePropagation();bsLock=false;
+        if(isScoped()){window.location.href=parentPath();return;}   // scoped landing page: up to the parent, clean
         FILTERS.forEach(function(f){if(IS_SRP&&f.key==='segment')return;state[f.key]=[];document.querySelectorAll('#bsd-'+f.key+' input').forEach(function(cb){cb.checked=false;});});
-        sortKey='';document.querySelectorAll('.bs-sort-opt').forEach(function(el){el.classList.remove('bs-sel');});
-        closeAll(true);applyFilters();return;
+        closeAll(true);applyFilters();return;   // sort is left alone: it is a sort, not a filter
       }
       if(inBar)return;
       closeAll();
     },true);
     window.addEventListener('popstate',function(){readURLParams();syncCheckboxesToState();refilterPreservingState();state.page=1;state.shown=MOBILE_PER_PAGE;render();});
     window.addEventListener('scroll',function(){var openDrop=document.querySelector('.bs-drop.bs-open');if(!openDrop)return;var f=openDrop.id.replace('bsd-','');var pill=document.getElementById('bsp-'+f);if(pill)positionDrop(openDrop,pill);},true);
-    window.addEventListener('resize',function(){closeAll(true);render();});
+    // A phone's address bar showing or hiding fires resize with the same width: nothing to re-lay-out.
+    window.addEventListener('resize',function(){if(window.innerWidth===lastWidth)return;lastWidth=window.innerWidth;closeAll(true);render();});
+    window.addEventListener('scroll',function once(){userScrolled=true;window.removeEventListener('scroll',once);watchMore();},{passive:true});
+    document.addEventListener('click',function(e){
+      var grid=getInventoryGrid(), card=e.target&&e.target.closest?e.target.closest('.w-dyn-item'):null;
+      if(!grid||!card||!grid.contains(card))return;
+      var href=cardHref(card);if(href)saveReturn(href,card.getBoundingClientRect().top);
+    },true);
   }
   function closeAll(force){if(!force&&bsLock)return;document.querySelectorAll('.bs-drop').forEach(function(d){d.classList.remove('bs-open');});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inject); else setTimeout(inject,300);
