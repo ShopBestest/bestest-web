@@ -56,7 +56,6 @@
     '.bstaj-btn:hover{background:#155539;}.bstaj-btn[disabled]{opacity:.6;cursor:default;}' +
     '.bstaj-dealer{padding:0;margin:0;border:0;background:none;font-size:13px;font-weight:600;color:#217b49;cursor:pointer;text-align:left;}' +
     '.bstaj-dealer:hover{text-decoration:underline;}' +
-    '.bstaj p.bstaj-fine{margin:8px 0 0;font-size:12px;line-height:1.5;color:#6b7a72;}' +
     '.bstaj p.bstaj-err{margin:8px 0 0;font-size:13px;color:#b42318;}' +
     '.bstaj-done p{margin:4px 0 0;font-size:14px;line-height:1.55;color:#3b4a42;}' +
     '@media (max-width:640px){.bstaj{padding:16px 16px;margin-bottom:24px;}.bstaj-fields{grid-template-columns:1fr;}}';
@@ -100,7 +99,6 @@
           '<button type="button" class="bstaj-dealer" hidden>Want to know if this one\u2019s still available? Ask the dealer \u2192</button>' +
         '</div>' +
         '<p class="bstaj-err" role="alert" hidden></p>' +
-        '<p class="bstaj-fine">Your question goes to me, not the dealer.</p>' +
       '</form>' +
       '<div class="bstaj-done" hidden aria-live="polite">' +
         '<div class="bstaj-top">' +
