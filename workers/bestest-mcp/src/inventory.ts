@@ -211,6 +211,9 @@ export function resolveSegment(input: string, known: string[]): string | null {
   const names = Array.from(new Set([...known, ...Object.keys(SEGMENT_PATHS)]));
   const exact = names.find((n) => fold(n) === q);
   if (exact) return exact;
+  // Plural or singular of a real name ("Compact SUVs", "Hybrid", "Minivans").
+  const plural = names.find((n) => fold(n) + 's' === q || fold(n) === q + 's' || fold(n) + 'es' === q);
+  if (plural) return plural;
   // Common shorthands.
   const alias: Record<string, string> = {
     suv: 'Compact SUV',

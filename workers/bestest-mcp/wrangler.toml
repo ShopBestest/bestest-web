@@ -8,6 +8,11 @@ compatibility_flags = ["nodejs_compat"]
 [observability]
 enabled = true
 
+# Direct link to the inventory feed Worker (a workers.dev fetch between our own Workers 404s).
+[[services]]
+binding = "FEED"
+service = "bestest-inventory-feed"
+
 [vars]
 # Public, read-only inventory feed (same feed js/srp-engine.js consumes).
 FEED_URL = "https://bestest-inventory-feed.sweet-paper-5a21.workers.dev/"

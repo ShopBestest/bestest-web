@@ -6,6 +6,9 @@ import { normalizeFeed, type Car } from './inventory.js';
 export interface FeedEnv {
   FEED_URL: string;
   FEED_CACHE_SECONDS?: string;
+  /** Service binding to the bestest-inventory-feed Worker. Cloudflare returns 404 when a Worker
+   *  fetches another same-account Worker's workers.dev URL, so production must use this. */
+  FEED?: Fetcher;
 }
 
 export type InventoryLoader = () => Promise<Car[]>;
@@ -27,15 +30,17 @@ export function cacheSeconds(env: FeedEnv): number {
 
 export class FeedError extends Error {}
 
-export function createInventoryLoader(env: FeedEnv, fetchImpl: typeof fetch = fetch): InventoryLoader {
+export function createInventoryLoader(env: FeedEnv, fetchImpl?: typeof fetch): InventoryLoader {
   const url = env.FEED_URL;
+  const doFetch: typeof fetch =
+    fetchImpl ?? (env.FEED ? ((input: any, init?: any) => env.FEED!.fetch(input, init)) as typeof fetch : fetch);
   const ttlMs = cacheSeconds(env) * 1000;
   return async () => {
     const now = Date.now();
     if (memory && memory.url === url && now - memory.fetchedAt < ttlMs) return memory.cars;
     let res: Response;
     try {
-      res = await fetchImpl(url, {
+      res = await doFetch(url, {
         headers: { accept: 'application/json', 'user-agent': 'bestest-mcp/0.1 (+https://shopbestest.com)' },
         // Edge-cache the subrequest for the same window (ignored outside Workers).
         cf: { cacheTtl: Math.floor(ttlMs / 1000), cacheEverything: true }

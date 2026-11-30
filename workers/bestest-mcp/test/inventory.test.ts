@@ -225,3 +225,14 @@ describe('listSegments', () => {
     expect(segs[0].segment).toBe('Compact SUV');
   });
 });
+
+import { resolveSegment as rs2 } from '../src/inventory.js';
+describe('segment plurals', () => {
+  it('accepts plural and singular forms', () => {
+    const known = ['Compact SUV', 'Hybrids', 'Minivan', 'Electric Vehicles'];
+    expect(rs2('Compact SUVs', known)).toBe('Compact SUV');
+    expect(rs2('hybrid', known)).toBe('Hybrids');
+    expect(rs2('minivans', known)).toBe('Minivan');
+    expect(rs2('Electric Vehicle', known)).toBe('Electric Vehicles');
+  });
+});
