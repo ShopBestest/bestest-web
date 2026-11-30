@@ -72,8 +72,8 @@ def build(check=False):
         '<meta property="og:image" content="%s">' % wf('hero-image-url'),
         '<meta property="og:image:secure_url" content="%s">' % wf('hero-image-url'),
         '',
-        '<link rel="canonical" href="https://shopbestest.com/used/%s">' % wf('slug'),
-        '',
+        # No canonical here (2026-11-30): Webflow already writes one from the page URL, and a second copy
+        # is a standing risk of conflicting canonicals (Gemini review of the ChatGPT feed tag, 11/30).
         '<!-- Phase 4 (2026-10-24): hero photo preload (hero-srcset = Airtable hero_srcset) -->',
         '<link rel="preconnect" href="https://res.cloudinary.com">',
         '<link rel="preload" as="image" fetchpriority="high" imagesrcset="%s" imagesizes="%s">' % (wf('hero-srcset'), HERO_SIZES),
