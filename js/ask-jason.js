@@ -6,7 +6,9 @@
 // The example question pairs the model with its key rival (RIVALS, drafted 11/28, Jason to redline;
 // source list: Bestest Project Folder/staged/ask-jason-rivals-2026-11-28.csv).
 // "Ask the dealer" clicks the existing dealer CTA, so lead-form.js opens its own form.
-// Self-gates: does nothing unless the page has #bst-vin-data and #bst-about-block.
+// Self-gates: does nothing unless the page has #bst-vin-data and a place to sit (the similar-cars rows, else the
+// green panel #bst-about-block). 11/29 fix: the green panel only exists on cars without the "What to know" card,
+// and once every car got that card (11/28 listing copy) the box stopped showing anywhere; the panel is now optional.
 // GA4: ask_jason_start (first keystroke), ask_jason_submit, ask_jason_error.
 (function () {
   'use strict';
@@ -111,8 +113,9 @@
     // Just above the similar-cars rows; falls back to after the green panel.
     var anchor = document.getElementById('bst-same-model-section') || document.getElementById('bst-same-segment-section');
     if (anchor) anchor.parentNode.insertBefore(box, anchor);
-    else about.parentNode.insertBefore(box, about.nextSibling);
-    var founder = about.querySelector('.bst-about-founder');
+    else if (about) about.parentNode.insertBefore(box, about.nextSibling);
+    else return;
+    var founder = about && about.querySelector('.bst-about-founder');
     if (founder) founder.style.display = 'none';
 
     // Tighten the gap above the box (Jason 11/28): the page's end-of-section spacer (.bst-below-end, 48px)
@@ -189,13 +192,14 @@
     if (document.getElementById('bst-ask-jason')) return;
     var vin = document.getElementById('bst-vin-data');
     if (!vin) return;
-    // The green about panel can be rendered by the VDP embed after DOMContentLoaded.
+    // The rows and the green panel are both built by other scripts after DOMContentLoaded.
     var n = 0;
     (function wait() {
       var about = document.getElementById('bst-about-block');
       var rows = document.getElementById('bst-same-model-section') || document.getElementById('bst-same-segment-section');
-      // Wait up to ~3 s for the similar-cars rows too (they're the anchor); then settle for the panel.
-      if (about && (rows || n >= 12)) { build(vin, about); return; }
+      // The rows are the anchor; the panel is only a fallback (most cars have none since 11/28), so wait up to
+      // ~3 s for the rows before settling for the panel, and up to ~10 s in all.
+      if (rows || (about && n >= 12)) { build(vin, about); return; }
       if (++n < 40) setTimeout(wait, 250);
     })();
   }
