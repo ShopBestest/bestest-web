@@ -115,7 +115,7 @@
       '.bst-return-info{margin:8px 0 0;font-size:12.5px;color:#3b4a42;line-height:1.5;font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;}' +
       '.bst-return-info p{margin:0 0 6px;font:inherit;color:inherit;}.bst-return-info a{color:#217b49;font-weight:600;}' +
       '.bst-price-note{display:inline;margin-left:8px;padding:0;border:0;background:none;cursor:pointer;font-size:13px;font-weight:500;color:#6b7a72;vertical-align:middle;font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;}' +
-      '.bst-fee-chip{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:4px 9px 4px 7px;border:0;border-radius:6px;background:#eaf6ef;color:#155539;font:600 12.5px/1.2 \'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;cursor:pointer;vertical-align:middle;text-decoration:underline;text-underline-offset:2px;}.bst-fee-chip svg{width:13px;height:13px;flex:none;}' +
+      '.bst-fee-chip{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:4px 9px 4px 7px;border:0;border-radius:6px;background:#eaf6ef;color:#155539;font:600 12.5px/1.2 \'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;cursor:pointer;vertical-align:middle;text-decoration:none;}.bst-fee-chip svg{width:13px;height:13px;flex:none;}' +
       '.bst-fee-back{position:fixed;inset:0;background:rgba(14,21,35,.55);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px;}' +
       '.bst-fee-box{background:#fff;border-radius:14px;width:100%;max-width:440px;box-shadow:0 18px 50px rgba(0,0,0,.25);overflow:hidden;font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Helvetica Neue\',Arial,sans-serif;}' +
       '.bst-fee-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #e3e6ea;}.bst-fee-head h3{margin:0;font-family:inherit;font-weight:800;font-size:18px;line-height:1.2;color:#1a1a1a;}' +
@@ -358,8 +358,10 @@
   function addPriceNote() {
     var rail = document.getElementById('bst-rail-top');
     var el = rail && rail.nextElementSibling;
-    if (!el || el.querySelector('.bst-fee-chip') || !/^\$[\d,]+$/.test(el.textContent.trim())) return;
-    var total = parseInt(el.textContent.replace(/[^\d]/g, ''), 10), fees = dealerFees();
+    // The price is the element's own first text: vdp.js may set the old price beside it, crossed out (11/30).
+    var shown = el && el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.nodeValue.trim() : '';
+    if (!el || el.querySelector('.bst-fee-chip') || !/^\$[\d,]+$/.test(shown)) return;
+    var total = parseInt(shown.replace(/[^\d]/g, ''), 10), fees = dealerFees();
     if (!fees || !(total > fees)) return;
     var chip = document.createElement('button');
     chip.type = 'button';

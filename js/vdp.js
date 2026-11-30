@@ -549,6 +549,110 @@
       /* the section takes the icon row's place, wherever the template's embed printed it */
       bf.insertBefore(sec, bf.firstChild);
       markVerifiedToday(sec);
+      liftDrop(sec);
+      addAlertRow(sec);
+    }
+    /* 11/30 (Jason, "Yes, P2 + alerts low"): price alerts, under the price history in "This listing", never up by the
+       price where they would compete with Check availability (Autotrader keeps its sign-up in the pricing box below
+       the first screen). An email each time the price drops; no "if it sells" promise (Jason 11/30 pm: dicey).
+       Leads Worker, src/alerts.js. Shown only while window.BS_PRICE_ALERTS is true (set in the site head
+       code at go-live), so this file can ship before the Worker's ALERTS switch is on. */
+    function addAlertRow(sec) {
+      if (window.BS_PRICE_ALERTS !== true || sec.querySelector('.bst-alert')) return;
+      var list = sec.querySelector('.bst-facts-listing .bst-rows');
+      var dd = document.getElementById('bst-vin-data');
+      if (!list || !dd) return;
+      var vin = dd.getAttribute('data-vin') || '', slug = dd.getAttribute('data-vdp-slug') || location.pathname.split('/').pop();
+      var price = parseFloat(dd.getAttribute('data-price')) || 0;
+      if (!vin || !price) return;
+      /* 11/30 pm (Jason): the sign-up belongs to the price history, not a row of its own between hairlines. With a
+         history it sits inside that item, under it; without one it is its own row after "Listing verified". */
+      var hist = list.querySelector('li[data-k="drop"]');
+      var box = document.createElement(hist ? 'div' : 'li');
+      box.className = 'bst-alert' + (hist ? ' bst-alert-in' : '');
+      var bell = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23217b49' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E\")";
+      if (!hist) { box.setAttribute('data-k', 'alert'); box.style.setProperty('--bst-i', bell.replace('%23217b49', '%23000')); }
+      box.innerHTML = (hist ? '<span class="bst-alert-bell" aria-hidden="true"></span>' : '') +
+        '<b><button type="button" class="bst-alert-open" data-bst-track="price_alert_open">Email me if the price drops' + (hist ? ' again' : '') + '</button></b>' +
+        '<form class="bst-alert-form" hidden novalidate>' +
+          '<input type="email" name="email" aria-label="Email" placeholder="Email" autocomplete="email" maxlength="200" required>' +
+          '<input name="company" class="bst-alert-hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+          '<button type="submit">Set alert</button>' +
+          '<small>An email each time the price drops. Stop anytime.</small>' +
+          '<p class="bst-alert-msg" role="status" hidden></p>' +
+        '</form>';
+      if (hist) hist.appendChild(box);
+      else { var after = list.querySelector('li[data-k="seen"]') || list.querySelector('li[data-k="listed"]'); list.insertBefore(box, after ? after.nextSibling : null); }
+      if (!document.getElementById('bst-alert-css')) {
+        var st = document.createElement('style'); st.id = 'bst-alert-css';
+        st.textContent = '.bst-alert-open{all:unset;cursor:pointer;color:#217b49;font:inherit;font-weight:700}' +
+          '.bst-alert-in{grid-column:2;margin:6px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}' +
+          '.bst-facts .bst-rows .bst-alert-in b{grid-column:auto;display:inline;font-size:13.5px}' +
+          '.bst-alert-bell{width:14px;height:14px;flex:none;background:' + bell + ' center/contain no-repeat}' +
+          '.bst-alert-form{grid-column:2;flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}.bst-alert-form[hidden]{display:none}' +
+          '.bst-alert-form input[type=email]{flex:1 1 180px;min-width:0;box-sizing:border-box;border:1px solid #cfd8d2;border-radius:8px;padding:10px 12px;font:500 15px Montserrat,sans-serif}' +
+          '.bst-alert-form button{border:0;border-radius:8px;background:#217b49;color:#fff;padding:10px 16px;font:700 15px Montserrat,sans-serif;cursor:pointer}' +
+          '.bst-facts .bst-rows .bst-alert-form small{flex-basis:100%;font:500 12.5px/1.4 Montserrat,sans-serif;color:#6b7280}.bst-alert-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}' +
+          '.bst-alert-msg{flex-basis:100%;margin:0;font:600 14px/1.45 Montserrat,sans-serif;color:#155539}';
+        document.head.appendChild(st);
+      }
+      var form = box.querySelector('form'), msg = box.querySelector('.bst-alert-msg'), opened = 0;
+      box.querySelector('.bst-alert-open').addEventListener('click', function () {
+        form.hidden = !form.hidden;
+        if (!form.hidden) { opened = Date.now(); form.email.focus(); }
+      });
+      var url = ((typeof window.BS_LEADS_URL === 'string' && window.BS_LEADS_URL) || 'https://bestest-leads.sweet-paper-5a21.workers.dev').replace(/\/+$/, '') + '/alert';
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = form.email.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.hidden = false; msg.textContent = 'Check the email address.'; return; }
+        var btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+        var h1 = document.querySelector('h1');
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          email: email, vin: vin, slug: slug, price: price, company: form.company.value,
+          title: h1 ? h1.textContent.replace(/^Certified\s+/, '').trim() : '', elapsed_ms: Date.now() - opened }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return r.ok && j.ok; }); })
+          .then(function (ok) {
+            msg.hidden = false;
+            if (ok) {
+              msg.textContent = 'Done. You’ll get an email at ' + email + ' if the price drops.';
+              Array.prototype.forEach.call(form.querySelectorAll('input,button,small'), function (x) { x.hidden = true; x.style.display = 'none'; });
+              try { if (window.gtag) gtag('event', 'price_alert_set', { listing_price: price }); } catch (err) {}
+            } else { msg.textContent = 'That didn’t go through. Please try again.'; btn.disabled = false; }
+          })
+          .catch(function () { msg.hidden = false; msg.textContent = 'That didn’t go through. Please try again.'; btn.disabled = false; });
+      });
+    }
+    /* 11/30 (Jason, "Yes, P2"): a price cut shows at the top, under the price: the old price beside it crossed out
+       and one dated line ("$1,515 lower than when it was listed Nov 20th."; 11/30 pm, Jason: no history link up there, too busy). The words are the served
+       drop row's own (vdp_facts, VDP_PRICE_DROP_P2), so a crawler and a shopper read one sentence, and the crossed-out
+       number is the one the Car offer carries as its StrikethroughPrice. Down in "This listing" the row becomes the
+       "Price history" handle, so the page doesn't say the cut twice. Rows still worded "Price has dropped" (switch
+       off) are left as they are. */
+    function liftDrop(sec) {
+      var li = sec.querySelector('.bst-facts-listing li[data-k="drop"]');
+      var rail = document.getElementById('bst-rail-top'), priceEl = rail && rail.nextElementSibling;
+      if (!li || !priceEl || document.querySelector('.bst-drop-line')) return;
+      var b = li.querySelector('b'), sub = li.querySelector('b + span');
+      var m = b && /^\$[\d,]+ lower /.test(b.textContent) && sub && /^(?:Listed at|Was) (\$[\d,]+)$/.exec(sub.textContent.trim());
+      if (!m) return;
+      if (!document.getElementById('bst-drop-css')) {      /* its own tag: the head may already carry #bst-facts-css */
+        var st = document.createElement('style'); st.id = 'bst-drop-css'; st.textContent = ".bst-was{font:500 20px/1 Montserrat,sans-serif;color:#6b7280;text-decoration:line-through;margin-left:12px;vertical-align:middle}" + ".bst-drop-line{margin:-10px 0 0;font:500 15.5px/1.45 Montserrat,sans-serif;color:#0E1523}.bst-drop-line svg{width:15px;height:15px;color:#217b49;vertical-align:-2px;margin-right:4px}" + ".bst-drop-line b{color:#217b49;font-weight:700}.bst-drop-line a{color:#217b49;font-weight:600;text-decoration:none;white-space:nowrap}" + "@media (max-width:479px){.bst-was{font-size:17px;margin-left:8px}.bst-drop-line{font-size:15px}}"; document.head.appendChild(st);
+      }
+      var was = document.createElement('s');
+      was.className = 'bst-was';
+      was.textContent = m[1];
+      priceEl.insertBefore(was, priceEl.querySelector('.bst-fee-chip'));
+      var det = li.querySelector('details');
+      var line = document.createElement('p');
+      line.className = 'bst-drop-line';
+      line.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v10M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        b.innerHTML.replace(/^(\$[\d,]+ lower)/, '<b>$1</b>') + '.';
+      priceEl.parentNode.insertBefore(line, priceEl.nextSibling);
+      if (det) {
+        b.textContent = 'Price history';
+        sub.style.display = 'none';
+      } else li.style.display = 'none';
     }
     /* "Verified for sale Nov 11th" is served with the date alone. "today, " goes in front only while that date
        is today's on the Pacific calendar, so a cached page or a missed sync never claims a today it has not earned. */
