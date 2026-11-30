@@ -268,3 +268,11 @@ describe('model verdict on empty searches', () => {
     expect(matchCuration(cur, 'Honda', 'Pilot')).toBeNull();
   });
 });
+
+import { dropFirstPerson } from '../src/mcp.js';
+describe('unbylined reason text', () => {
+  it('drops first-person sentences only', () => {
+    expect(dropFirstPerson('So the Rogue isn\'t a Bestest car. If you want a Rogue anyway, here\'s how I\'d shop for one.')).toBe("So the Rogue isn't a Bestest car.");
+    expect(dropFirstPerson('It is fine. I wouldn\'t let a friend buy one.\n\nResale is mid-pack.')).toBe('It is fine.\n\nResale is mid-pack.');
+  });
+});

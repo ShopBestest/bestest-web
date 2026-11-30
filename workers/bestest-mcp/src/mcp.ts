@@ -35,7 +35,7 @@ export interface ServerOptions {
 
 /** One line that goes on every response. */
 export function screenNote(siteUrl: string): string {
-  return `Every car listed passed Bestest's screen: approved model, year and trim, under 50K miles, sold by a factory-authorized dealer. ${siteUrl}`;
+  return `Every car listed passed Bestest's screen: approved model, year and trim, under 50K miles, sold by a factory-authorized (franchised new-car) dealership, which may be another brand's store. ${siteUrl}`;
 }
 
 export function vdpUrl(siteUrl: string, car: Pick<Car, 'slug'>): string {
@@ -205,6 +205,20 @@ export function matchCuration(cur: Curation, make?: string, model?: string): { r
   return prefix ? { row: prefix, variant: null } : null;
 }
 
+/** Drop first-person sentences ("here's how I'd shop for one"): the reason text runs unbylined here. */
+export function dropFirstPerson(text: string): string {
+  return text
+    .split(/\n\n+/)
+    .map((para) =>
+      (para.match(/[^.!?]+[.!?]+["')]?\s*/g) || [para])
+        .filter((sent) => !/\b(I|I'd|I'm|I've|I'll|me|my)\b|\bI\u2019(d|m|ve|ll)\b/.test(sent))
+        .join('')
+        .trim()
+    )
+    .filter(Boolean)
+    .join('\n\n');
+}
+
 function trimAtSentence(text: string, max: number): string {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
@@ -221,7 +235,7 @@ export function formatVerdict(siteUrl: string, cur: Curation, hit: { row: Curati
   const vocab = cur.status_vocabulary || {};
   if (status === 'not_recommended') {
     const url = `${site}/best-used/${row.slug}`;
-    const reason = row.reason ? trimAtSentence(row.reason.trim(), 1800) : vocab.not_recommended || '';
+    const reason = row.reason ? trimAtSentence(dropFirstPerson(row.reason.trim()), 2200) : vocab.not_recommended || '';
     return { status, url, text: `Bestest's verdict: Bestest does not recommend the ${name}, so it lists none.\nBestest's reason: ${reason}\nFull write-up: ${url}` };
   }
   if (status === 'not_listed') {
@@ -260,7 +274,7 @@ export function createMcpServer(opts: ServerOptions): McpServer {
       instructions:
         'Bestest is a curated used-car marketplace for Orange County, California. Every car in its inventory ' +
         'has already passed a screen: an approved model, year and trim, under 50,000 miles, sold by a ' +
-        'factory-authorized dealer. Use search_cars to find screened cars by segment, make, model, powertrain, ' +
+        'factory-authorized (franchised new-car) dealership of any brand. Use search_cars to find screened cars by segment, make, model, powertrain, ' +
         'price, mileage, year and distance from a zip code; get_car for one listing; list_segments for an ' +
         'overview of what qualifies right now. When a make/model search finds nothing, the result starts with ' +
         "Bestest's verdict on that model (for example, not recommended, with Bestest's reason and a link); relay " +
@@ -284,7 +298,7 @@ export function createMcpServer(opts: ServerOptions): McpServer {
       title: 'Search screened used cars',
       description:
         'Search Bestest\'s screened used-car inventory in Orange County, CA. Every result is a car that already ' +
-        'passed Bestest\'s screen (approved model, year and trim; under 50K miles; factory-authorized dealer). ' +
+        'passed Bestest\'s screen (approved model, year and trim; under 50K miles; franchised new-car dealership of any brand). ' +
         'Filter by segment, make, model, powertrain, max price, max miles, min year, and distance from a zip code. ' +
         'Returns title, price, miles, dealer and city, distance (when a zip is given), listing URL and photo URL. ' +
         `Segments: ${SEGMENT_NAMES}.`,
