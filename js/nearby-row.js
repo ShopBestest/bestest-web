@@ -135,7 +135,7 @@
       + '<div class="bst-nr-body">'
       + '<div class="bst-nr-check">' + CHECK + ' Bestest-approved</div>'
       + '<div class="bst-nr-name">' + esc(title) + '</div>'
-      + '<div class="bst-nr-dealer">' + esc(c.dn || '') + (tier === 5 && c._d != null && c._d >= 0.1 ? ' · ' + (c._d < 1.5 ? '1 mi' : Math.round(c._d) + ' mi') : '') + '</div>'
+      + '<div class="bst-nr-dealer">' + esc((c.dn || '').replace(/^Autonation /, 'AutoNation ')) + (tier === 5 && c._d != null && c._d >= 0.1 ? ' · ' + (c._d < 1.5 ? '1 mi' : Math.round(c._d) + ' mi') : '') + '</div>'
       + '<div class="bst-nr-meta">' + esc(fmtMiles(c.mi)) + '</div>'
       + '<div class="bst-nr-price">' + esc(fmtPrice(c.p)) + '</div>'
       + '</div></a>';
@@ -224,6 +224,12 @@
           chosen = { tier: 0, cars: ctx.cars.map(function (s) { return bySlug[s]; }).filter(Boolean) };
         } else {
           chosen = pick(me, ctx, feed, center);
+        }
+        // 11/30 (Gemini review): a car already in the same-model row above isn't shown twice
+        if (chosen) {
+          var shown = {};
+          [].forEach.call(document.querySelectorAll('#bst-same-model-row a[href]'), function (x) { shown[x.pathname.replace(/\/$/, '')] = 1; });
+          chosen.cars = chosen.cars.filter(function (c) { return !shown['/used/' + c.slug]; });
         }
         if (!chosen || chosen.cars.length < MIN_CARDS) { el.classList.add('bst-nr-nocards'); return; }
         var cards = chosen.cars.slice(0, MAX_CARDS);
