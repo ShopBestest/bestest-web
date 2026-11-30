@@ -34,3 +34,7 @@ OPENAI_APPS_CHALLENGE = ""
 binding = "CALL_LOG"
 database_name = "bestest-feed-log"
 database_id = "1a52c80c-8c24-4a8d-8e9a-b67d524775a1"
+
+# Daily log cleanup: deletes mcp_calls and hits rows older than 12 months (src/retention.ts). 11:17 UTC = 3:17 am PT.
+[triggers]
+crons = ["17 11 * * *"]
