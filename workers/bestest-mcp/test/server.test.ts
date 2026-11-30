@@ -276,3 +276,20 @@ describe('unbylined reason text', () => {
     expect(dropFirstPerson('It is fine. I wouldn\'t let a friend buy one.\n\nResale is mid-pack.')).toBe('It is fine.\n\nResale is mid-pack.');
   });
 });
+
+describe('docs page and icon', () => {
+  it('serves HTML docs to browsers and JSON to others', async () => {
+    const html = await handler(new Request('https://x.test/', { headers: { accept: 'text/html' } }), { FEED_URL: 'https://feed.test/' } as any);
+    expect(html.headers.get('content-type')).toContain('text/html');
+    const body = await html.text();
+    expect(body).toContain('https://x.test/mcp');
+    expect(body).toContain('/privacy#ai-assistants');
+    const json = await handler(new Request('https://x.test/'), { FEED_URL: 'https://feed.test/' } as any);
+    expect(json.headers.get('content-type')).toContain('application/json');
+  });
+  it('redirects the favicon to the square icon', async () => {
+    const r = await handler(new Request('https://x.test/favicon.ico'), { FEED_URL: 'https://feed.test/' } as any);
+    expect(r.status).toBe(302);
+    expect(r.headers.get('location')).toContain('bestest-icon-512.png');
+  });
+});

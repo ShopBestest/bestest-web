@@ -4,6 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { createCurationLoader, createInventoryLoader, type CurationLoader, type FeedEnv, type InventoryLoader } from './feed.js';
 import { zipCount } from './geo.js';
 import { SERVER_VERSION, createMcpServer } from './mcp.js';
+import { ICON_URL, docsHtml } from './docs.js';
 
 export interface Env extends FeedEnv {
   SITE_URL?: string;
@@ -120,6 +121,16 @@ export function createHandler(opts: HandlerOptions = {}) {
       const res = withCors(await transport.handleRequest(request));
       if (env.CALL_LOG && ctx && logBody) ctx.waitUntil(logCalls(env.CALL_LOG, request, logBody, res.status));
       return res;
+    }
+
+    if ((path === '/' && (request.headers.get('accept') || '').includes('text/html')) || path === '/docs') {
+      return new Response(docsHtml(url.origin, siteUrl), {
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' }
+      });
+    }
+
+    if (path === '/favicon.ico' || path === '/icon.png' || path === '/apple-touch-icon.png') {
+      return Response.redirect(ICON_URL, 302);
     }
 
     if (path === '/' || path === '/health') {
