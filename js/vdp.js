@@ -1427,6 +1427,10 @@
        bestest.resale.gap (the same figure the lead sentence states). Drawn low, after the awards and before the gold
        made-the-cut card, as a featured green card (mock: staged/vdp-cost-to-own-2026-11-30). */
     function mResale(b, nodes) {
+      /* 11/30 pm (Jason: "too big (need to hide some copy) and the headline isn't really answered immediately"; the
+         11/22 A1 compact card): eyebrow, the question, the served answer right under it, the big number, then the
+         served sentence, lines and source inside a closed "What $N means" toggle. Everything stays in the page's
+         text (a closed <details> is still read by search engines and AI crawlers). */
       var r = b.bestest && b.bestest.resale;
       if (!r || !r.gap || !nodes || !nodes.length) return null;
       var sec = section('bstb-resale', nodes);
@@ -1435,29 +1439,44 @@
       if (!h2) return null;
       h2.className = 'bstb-rs-h';
       h2.insertAdjacentHTML('beforebegin', '<p class="bstb-rs-eye">Bestest resale check</p>');
-      h2.insertAdjacentHTML('afterend', '<p class="bstb-rs-big"><b>+$' + Number(r.gap).toLocaleString('en-US')
-        + '</b><span>back when you sell</span></p>');
-      var ps = sec.querySelectorAll('p:not(.bstb-rs-eye):not(.bstb-rs-big)');
-      if (ps[0]) ps[0].className = 'bstb-rs-lead';
-      if (ps.length > 1) ps[ps.length - 1].className = 'bstb-rs-src';
+      var ps = [].slice.call(sec.querySelectorAll('p:not(.bstb-rs-eye)'));
+      var answer = ps.length > 2 ? ps.shift() : null;
+      if (answer) answer.className = 'bstb-rs-ans';
+      var gap = '$' + Number(r.gap).toLocaleString('en-US');
+      (answer || h2).insertAdjacentHTML('afterend', '<p class="bstb-rs-big"><b>+' + gap + '</b><span>back when you sell</span></p>');
+      var det = document.createElement('details');
+      det.className = 'bstb-rs-more';
+      det.innerHTML = '<summary>What ' + gap + ' means</summary>';
+      var rest = [].slice.call(sec.children).filter(function (n) {
+        return n !== h2 && n !== answer && !n.classList.contains('bstb-rs-eye') && !n.classList.contains('bstb-rs-big');
+      });
+      rest.forEach(function (n) { det.appendChild(n); });
+      if (rest[0] && rest[0].tagName === 'P') rest[0].className = 'bstb-rs-lead';
+      var last = rest[rest.length - 1];
+      if (last && last.tagName === 'P' && last !== rest[0]) last.className = 'bstb-rs-src';
+      sec.appendChild(det);
       if (!document.getElementById('bstb-resale-css')) {
         var css = document.createElement('style');
         css.id = 'bstb-resale-css';
-        css.textContent = '.bstb-card.bstb-resale{background:#eef6f1!important;border:1.5px solid #217b49!important;border-radius:14px!important;padding:20px 22px 16px!important;box-shadow:none!important}'
+        css.textContent = '.bstb-card.bstb-resale{background:#eef6f1!important;border:1.5px solid #217b49!important;border-radius:14px!important;padding:16px 20px 14px!important;box-shadow:none!important}'
           + '.bstb-resale p{margin:0!important}'
-          + '.bstb-resale .bstb-rs-eye{font:700 11px/1 Montserrat,sans-serif!important;letter-spacing:2px;text-transform:uppercase;color:#1a6f4a!important;margin:0 0 8px!important}'
-          + '.bstb-resale .bstb-rs-h{font:800 20px/1.25 Montserrat,sans-serif!important;color:#0E1523!important;margin:0 0 12px!important}'
-          + '.bstb-resale .bstb-rs-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px!important}'
-          + '.bstb-resale .bstb-rs-big b{font:800 52px/1 Montserrat,sans-serif;color:#155539;letter-spacing:-1px}'
-          + '.bstb-resale .bstb-rs-big span{font:700 18px/1.2 Montserrat,sans-serif;color:#155539}'
-          + '.bstb-resale .bstb-rs-lead{font:600 15.5px/1.5 Montserrat,sans-serif!important;color:#0E1523!important}'
-          + '.bstb-resale ul{list-style:none!important;margin:12px 0 0!important;padding:10px 0 0!important;border-top:1px solid #cfe3d6}'
-          + '.bstb-resale li{font:400 14.5px/1.5 Montserrat,sans-serif!important;color:#2c3340!important;padding:4px 0 4px 18px!important;margin:0!important;border:0!important;position:relative;list-style:none!important}'
-          + '.bstb-resale li:before{content:"";position:absolute;left:1px;top:11px;width:8px;height:8px;border-radius:50%;background:#217b49}'
-          + '.bstb-resale .bstb-rs-src{font:400 12px/1.5 Montserrat,sans-serif!important;color:#5b6370!important;margin:12px 0 0!important}'
+          + '.bstb-resale .bstb-rs-eye{font:700 11px/1 Montserrat,sans-serif!important;letter-spacing:2px;text-transform:uppercase;color:#1a6f4a!important;margin:0 0 6px!important}'
+          + '.bstb-resale .bstb-rs-h{font:800 18px/1.3 Montserrat,sans-serif!important;color:#0E1523!important;margin:0 0 2px!important}'
+          + '.bstb-resale .bstb-rs-ans{font:700 15px/1.4 Montserrat,sans-serif!important;color:#155539!important;margin:0 0 8px!important}'
+          + '.bstb-resale .bstb-rs-big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 6px!important}'
+          + '.bstb-resale .bstb-rs-big b{font:800 40px/1 Montserrat,sans-serif;color:#155539;letter-spacing:-1px}'
+          + '.bstb-resale .bstb-rs-big span{font:700 16px/1.2 Montserrat,sans-serif;color:#155539}'
+          + '.bstb-resale summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:700 13.5px/1.4 Montserrat,sans-serif;color:#1a6f4a;margin-top:2px}'
+          + '.bstb-resale summary::-webkit-details-marker{display:none}'
+          + '.bstb-resale summary:after{content:"";width:7px;height:7px;border:solid #1a6f4a;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-4px;transition:transform .15s}'
+          + '.bstb-resale details[open] summary:after{transform:rotate(-135deg);margin-top:3px}'
+          + '.bstb-resale .bstb-rs-lead{font:600 14.5px/1.5 Montserrat,sans-serif!important;color:#0E1523!important;margin:10px 0 0!important}'
+          + '.bstb-resale ul{list-style:none!important;margin:8px 0 0!important;padding:0!important}'
+          + '.bstb-resale li{font:400 14px/1.5 Montserrat,sans-serif!important;color:#2c3340!important;padding:3px 0 3px 18px!important;margin:0!important;border:0!important;position:relative;list-style:none!important}'
+          + '.bstb-resale li:before{content:"";position:absolute;left:1px;top:10px;width:8px;height:8px;border-radius:50%;background:#217b49}'
+          + '.bstb-resale .bstb-rs-src{font:400 12px/1.5 Montserrat,sans-serif!important;color:#5b6370!important;margin:10px 0 0!important}'
           + '.bstb-resale .bstb-rs-src a{color:#1a6f4a!important;font-weight:600;text-decoration:none!important}'
-          + '@media(max-width:479px){.bstb-card.bstb-resale{padding:16px 16px 14px!important}.bstb-resale .bstb-rs-h{font-size:18px!important}'
-          + '.bstb-resale .bstb-rs-big b{font-size:44px}.bstb-resale .bstb-rs-big span{font-size:16px}.bstb-resale .bstb-rs-lead{font-size:15px!important}}';
+          + '@media(max-width:479px){.bstb-card.bstb-resale{padding:14px 16px 12px!important}.bstb-resale .bstb-rs-big b{font-size:36px}.bstb-resale .bstb-rs-big span{font-size:15px}}';
         document.head.appendChild(css);
       }
       return sec;
