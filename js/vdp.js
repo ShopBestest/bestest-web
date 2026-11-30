@@ -710,11 +710,15 @@
       var trimRich = trimEl ? sanitizeRich(trimEl.innerHTML) : '';
       var trimHtml = /<(ul|ol)>/i.test(trimRich) ? trimRich : '';
       var listingIsSection = /^<p><strong>/i.test(listingHtml);
+      /* 11/30 (Jason: "Hold it, build features"): once the pipeline renders the feature-highlights section
+         (vdp_render "features", switch VDP_FEATURES), it is the one home for the trim's equipment and the
+         Airtable trim field is never drawn, even on a car that has no section (renderPatternB draws it). */
+      var owned = featuresOwned(readBlock());
       return {
         listing:     read('.bst-listing-paragraph'),
         listingHtml: listingIsSection ? listingHtml : '',
-        trim:        read('.bst-trim-paragraph'),
-        trimHtml:    trimHtml,
+        trim:        owned ? '' : read('.bst-trim-paragraph'),
+        trimHtml:    owned ? '' : trimHtml,
         model:       read('.bst-model-paragraph')
       };
     }
@@ -1366,6 +1370,50 @@
       return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
     }
 
+    /* 11/30: the pipeline owns the feature-highlights section (vdp_render content.features_owned, or a served
+       "features" section) and this page draws the block (Pattern B). */
+    function featuresOwned(b) {
+      if (!b || !b.content || !patternBOn(b)) return false;
+      return !!b.content.features_owned || (b.content.sections || []).indexOf('features') > -1;
+    }
+
+    /* 11/30: "{year} {make} {model} {trim} feature highlights" (locked mock v8), served in .bst-vdp-body as the
+       "features" section: the h2, an optional rank sentence, then labelled lists ("Over the LX, the EX adds",
+       "Carried over from the LX", "Standard on the LX", "Also standard on the EX"). Drawn as an H3 in the
+       "What to know" column where the Airtable trim paragraph used to sit; the nodes are moved, not copied. */
+    function mFeatures(nodes, asCard) {
+      if (!nodes || !nodes.length) return null;
+      if (!document.getElementById('bst-feat-css')) {
+        var css = document.createElement('style');
+        css.id = 'bst-feat-css';
+        css.textContent = '.bst-feat p.bst-feat-sub{font:800 12.5px/1.2 Montserrat,sans-serif!important;letter-spacing:.07em;text-transform:uppercase;color:#155539!important;margin:16px 0 6px!important}'
+          + '.bst-feat > p:not(.bst-feat-sub){margin:0 0 4px!important}'
+          + '.bst-feat p.bst-feat-sub strong{font:inherit;color:inherit}'
+          + '.bst-feat ul{list-style:none;margin:0 0 4px;padding:0;columns:2;column-gap:32px}'
+          + '.bst-feat li{font:500 15px/1.45 Montserrat,sans-serif;color:#0E1523;padding:5px 0 5px 24px;margin:0;position:relative;break-inside:avoid}'
+          + '.bst-feat li:before{content:"";position:absolute;left:3px;top:10px;width:10px;height:5px;border-left:2px solid #217b49;border-bottom:2px solid #217b49;transform:rotate(-45deg)}'
+          + '@media(max-width:767px){.bst-feat ul{columns:1}}';
+        document.head.appendChild(css);
+      }
+      var h = nodes[0], wrap = document.createElement('div');
+      wrap.className = 'bst-about-rich bst-feat';
+      nodes.slice(1).forEach(function (n) {
+        if (n.tagName === 'P' && n.children.length === 1 && n.children[0].tagName === 'STRONG' && n.textContent.trim() === n.children[0].textContent.trim()) n.className = 'bst-feat-sub';
+        wrap.appendChild(n);
+      });
+      var h3 = document.createElement('h3');
+      h3.className = 'bst-listing-h3';
+      h3.textContent = (h.textContent || '').trim();
+      if (h.parentNode) h.parentNode.removeChild(h);
+      if (asCard) {
+        var h2 = document.createElement('h2'); h2.className = 'bstb-h2s'; h2.textContent = h3.textContent;
+        return section('bstb-features', [h2, wrap]);
+      }
+      var frag = document.createDocumentFragment();
+      frag.appendChild(h3); frag.appendChild(wrap);
+      return {frag: frag, h3: h3};
+    }
+
     function bodySections(b) {
       var el = document.querySelector('.bst-vdp-body');
       var out = {};
@@ -1740,6 +1788,10 @@
            year) or the questions; the bars go in before the questions; anything with no anchor goes last. */
         var firstH3 = col.querySelector('.bst-listing-h3'), qs = col.querySelector('.bst-listing-qs');
         function putBefore(m, anchor) { if (!m) return; if (anchor) anchor.insertAdjacentElement('beforebegin', m); else col.appendChild(m); }
+        /* 11/30: feature highlights where the trim paragraph sat: after the car's own copy, ahead of "About the
+           {year} {make} {model}" and the questions; the warranty and take still go ahead of it (mock v8). */
+        var feat = mFeatures(secs.features);
+        if (feat) { var fa = firstH3 || qs; if (fa) col.insertBefore(feat.frag, fa); else col.appendChild(feat.frag); firstH3 = feat.h3; }
         putBefore(mWarranty(secs.warranty), firstH3 || qs);
         putBefore(mTake(secs.take), firstH3 || qs);
         var bars = mBars(b);
@@ -1752,7 +1804,7 @@
         var cut = mFunnel(b, secs.funnel);
         if (cut) col.appendChild(cut);
       } else if (about) {
-        [mListing(secs.listing), mWarranty(secs.warranty), mTake(secs.take)].forEach(function (m) {
+        [mListing(secs.listing), mWarranty(secs.warranty), mFeatures(secs.features, true), mTake(secs.take)].forEach(function (m) {
           if (m) about.parentNode.insertBefore(m, about);
         });
         var bars = mBars(b);
