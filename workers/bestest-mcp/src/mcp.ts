@@ -2,7 +2,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { CfWorkerJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/cfworker';
 import { z } from 'zod';
-import { FeedError, type InventoryLoader } from './feed.js';
+import { FeedError, type Curation, type CurationLoader, type CurationModel, type InventoryLoader } from './feed.js';
 import { haversineMiles, lookupZip, normalizeZip, type LatLng } from './geo.js';
 import {
   AmbiguousError,
@@ -11,6 +11,7 @@ import {
   MAX_LIMIT,
   SEGMENT_PATHS,
   findCar,
+  fold,
   powertrainClass,
   powertrainLabel,
   listSegments,
@@ -27,6 +28,8 @@ export const SERVER_VERSION = '0.1.0';
 
 export interface ServerOptions {
   loadInventory: InventoryLoader;
+  /** Optional: Bestest's model-level verdicts, used to explain an empty make/model search. */
+  loadCuration?: CurationLoader;
   siteUrl: string;
 }
 
@@ -184,8 +187,67 @@ export function formatSegments(siteUrl: string, segs: SegmentSummary[]): string 
 
 const SEGMENT_NAMES = Object.keys(SEGMENT_PATHS).join(', ');
 
+/** Find the curation row for a make/model query (model may be a variant such as "RAV4 Hybrid"). */
+export function matchCuration(cur: Curation, make?: string, model?: string): { row: CurationModel; variant: string | null } | null {
+  if (!model) return null;
+  const fm = fold(model);
+  const fk = make ? fold(make) : null;
+  const rows = cur.models.filter((m) => !fk || fold(m.make) === fk);
+  for (const m of rows) {
+    if (fold(m.model) === fm) return { row: m, variant: null };
+    const v = (m.variants || []).find((x) => fold(x.model) === fm);
+    if (v) return { row: m, variant: v.model };
+  }
+  // "Rogue Sport" vs "Rogue": fall back to the longest model name the query starts with.
+  const prefix = rows
+    .filter((m) => fm.startsWith(fold(m.model)))
+    .sort((a, b) => fold(b.model).length - fold(a.model).length)[0];
+  return prefix ? { row: prefix, variant: null } : null;
+}
+
+function trimAtSentence(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('.\n'));
+  return (end > max * 0.5 ? cut.slice(0, end + 1) : cut) + ' …';
+}
+
+/** Bestest's model-level verdict, worded for an assistant to relay. */
+export function formatVerdict(siteUrl: string, cur: Curation, hit: { row: CurationModel; variant: string | null }): { text: string; status: string; url: string | null } {
+  const site = siteUrl.replace(/\/$/, '');
+  const { row } = hit;
+  const name = `${row.make} ${hit.variant ?? row.model}`;
+  const status = (hit.variant && row.variants?.find((v) => v.model === hit.variant)?.status) || row.status;
+  const vocab = cur.status_vocabulary || {};
+  if (status === 'not_recommended') {
+    const url = `${site}/best-used/${row.slug}`;
+    const reason = row.reason ? trimAtSentence(row.reason.trim(), 1800) : vocab.not_recommended || '';
+    return { status, url, text: `Bestest's verdict: Bestest does not recommend the ${name}, so it lists none.\nBestest's reason: ${reason}\nFull write-up: ${url}` };
+  }
+  if (status === 'not_listed') {
+    const url = row.segment_url || null;
+    return {
+      status,
+      url,
+      text: `Bestest's verdict: the ${name} is not on Bestest's list (${(vocab.not_listed || 'did not clear the screen').replace(/\.$/, '')}). ` +
+        (url ? `The ${row.segment || 'segment'} models Bestest does list: ${url}` : '')
+    };
+  }
+  if (status === 'cpo_only') {
+    return { status, url: row.segment_url || null, text: `Bestest's verdict: the ${name} is listed only when certified pre-owned. None qualify with these filters right now.` };
+  }
+  if (status === 'conditional') {
+    return { status, url: row.segment_url || null, text: `Bestest's verdict: the ${name} passes only in certain years, trims or powertrains. None qualify with these filters right now.` };
+  }
+  return {
+    status,
+    url: row.segment_url || null,
+    text: `Bestest's verdict: the ${name} is on Bestest's approved list${status === 'fun' ? ' (Just for Fun)' : ''}; none qualify with these filters right now.`
+  };
+}
+
 export function createMcpServer(opts: ServerOptions): McpServer {
-  const { loadInventory, siteUrl } = opts;
+  const { loadInventory, loadCuration, siteUrl } = opts;
   const server = new McpServer(
     {
       name: 'bestest',
@@ -200,7 +262,9 @@ export function createMcpServer(opts: ServerOptions): McpServer {
         'has already passed a screen: an approved model, year and trim, under 50,000 miles, sold by a ' +
         'factory-authorized dealer. Use search_cars to find screened cars by segment, make, model, powertrain, ' +
         'price, mileage, year and distance from a zip code; get_car for one listing; list_segments for an ' +
-        'overview of what qualifies right now.'
+        'overview of what qualifies right now. When a make/model search finds nothing, the result starts with ' +
+        "Bestest's verdict on that model (for example, not recommended, with Bestest's reason and a link); relay " +
+        'that verdict and reason rather than general knowledge.'
     }
   );
 
@@ -304,7 +368,15 @@ export function createMcpServer(opts: ServerOptions): McpServer {
         if (result.total === 0 && args.segment && !resolvesKnownSegment(args.segment, cars)) {
           return errorResult(`Unknown segment "${args.segment}". Valid segments: ${SEGMENT_NAMES}.`);
         }
-        return textResult(formatSearch(siteUrl, result, filters), {
+        let verdict: ReturnType<typeof formatVerdict> | null = null;
+        if (result.total === 0 && args.model && loadCuration) {
+          const cur = await loadCuration().catch(() => null);
+          const hit = cur ? matchCuration(cur, args.make, args.model) : null;
+          if (cur && hit) verdict = formatVerdict(siteUrl, cur, hit);
+        }
+        const text = formatSearch(siteUrl, result, filters);
+        return textResult(verdict ? `${verdict.text}\n\n${text}` : text, {
+          ...(verdict ? { bestest_verdict: { status: verdict.status, url: verdict.url } } : {}),
           total: result.total,
           offset: result.offset,
           sort: result.sort,

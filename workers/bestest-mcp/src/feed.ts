@@ -64,3 +64,45 @@ export function createInventoryLoader(env: FeedEnv, fetchImpl?: typeof fetch): I
 export function resetFeedCache(): void {
   memory = null;
 }
+
+/** One model row from the public curation document (feed Worker `?curation`, CC BY 4.0). */
+export interface CurationModel {
+  make: string;
+  model: string;
+  slug: string;
+  status: string; // approved | fun | not_listed | not_recommended | cpo_only | conditional
+  reason?: string | null;
+  segment?: string | null;
+  segment_url?: string | null;
+  variants?: { model: string; status: string }[];
+}
+export interface Curation {
+  models: CurationModel[];
+  status_vocabulary: Record<string, string>;
+}
+export type CurationLoader = () => Promise<Curation | null>;
+
+let curationMemory: { cur: Curation; at: number } | null = null;
+const CURATION_TTL_MS = 60 * 60 * 1000;
+
+/** Loads the curation list (refreshed daily upstream; held an hour here). Returns null when unavailable. */
+export function createCurationLoader(env: FeedEnv, fetchImpl?: typeof fetch): CurationLoader {
+  const url = env.FEED_URL.replace(/\/?$/, '/') + '?curation';
+  const doFetch: typeof fetch =
+    fetchImpl ?? (env.FEED ? ((input: any, init?: any) => env.FEED!.fetch(input, init)) as typeof fetch : fetch);
+  return async () => {
+    const now = Date.now();
+    if (curationMemory && now - curationMemory.at < CURATION_TTL_MS) return curationMemory.cur;
+    try {
+      const res = await doFetch(url, { headers: { accept: 'application/json', 'user-agent': 'bestest-mcp/0.1 (+https://shopbestest.com)' } });
+      if (!res.ok) return curationMemory?.cur ?? null;
+      const j = (await res.json()) as any;
+      if (!j || !Array.isArray(j.models)) return curationMemory?.cur ?? null;
+      const cur: Curation = { models: j.models, status_vocabulary: j.status_vocabulary || {} };
+      curationMemory = { cur, at: now };
+      return cur;
+    } catch {
+      return curationMemory?.cur ?? null;
+    }
+  };
+}

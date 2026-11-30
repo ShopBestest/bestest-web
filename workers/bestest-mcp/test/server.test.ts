@@ -242,3 +242,29 @@ describe('call log summary', () => {
     expect(rows[1]).toEqual({ rpc: 'tools/call', tool: 'search_cars', args: '{"zip":"92629"}', client: null });
   });
 });
+
+import { formatVerdict, matchCuration } from '../src/mcp.js';
+describe('model verdict on empty searches', () => {
+  const cur = {
+    status_vocabulary: { not_listed: 'Not listed; did not clear the screen.', not_recommended: 'Not listed, with a stated, sourced reason.' },
+    models: [
+      { make: 'Nissan', model: 'Rogue', slug: 'nissan-rogue', status: 'not_recommended', reason: 'Recalled engine. Below-average resale.', segment: 'Compact SUV', segment_url: 'https://shopbestest.com/used-cars/best-used-compact-suvs' },
+      { make: 'Fiat', model: '500', slug: 'fiat-500', status: 'not_listed', segment: 'Compact Car', segment_url: 'https://shopbestest.com/used-cars/best-used-compact-cars' },
+      { make: 'Toyota', model: 'RAV4', slug: 'toyota-rav4', status: 'approved', variants: [{ model: 'RAV4 Hybrid', status: 'approved' }] }
+    ]
+  };
+  it('explains a not-recommended model with its reason and page', () => {
+    const v = formatVerdict('https://shopbestest.com', cur, matchCuration(cur, 'nissan', 'rogue')!);
+    expect(v.status).toBe('not_recommended');
+    expect(v.text).toContain('does not recommend the Nissan Rogue');
+    expect(v.text).toContain('Recalled engine.');
+    expect(v.url).toBe('https://shopbestest.com/best-used/nissan-rogue');
+  });
+  it('handles not-listed models, variants and unknowns', () => {
+    expect(formatVerdict('https://shopbestest.com', cur, matchCuration(cur, 'Fiat', '500')!).text).toContain('not on Bestest');
+    expect(matchCuration(cur, 'Toyota', 'RAV4 Hybrid')!.variant).toBe('RAV4 Hybrid');
+    expect(matchCuration(cur, 'Rogue Sport' as any, undefined)).toBeNull();
+    expect(matchCuration(cur, undefined, 'Rogue Sport')!.row.slug).toBe('nissan-rogue');
+    expect(matchCuration(cur, 'Honda', 'Pilot')).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 // HTTP routing: the MCP transport plus a few plain endpoints. src/index.ts is the Worker entry
 // and exports only the default handler (workerd rejects other kinds of exports from the entry).
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import { createInventoryLoader, type FeedEnv, type InventoryLoader } from './feed.js';
+import { createCurationLoader, createInventoryLoader, type CurationLoader, type FeedEnv, type InventoryLoader } from './feed.js';
 import { zipCount } from './geo.js';
 import { SERVER_VERSION, createMcpServer } from './mcp.js';
 
@@ -78,6 +78,8 @@ function json(body: unknown, status = 200, extraHeaders: Record<string, string> 
 export interface HandlerOptions {
   /** Override the feed loader (tests inject a fixture). */
   loadInventory?: InventoryLoader;
+  /** Override the curation loader (tests inject a fixture; null disables). */
+  loadCuration?: CurationLoader | null;
 }
 
 /** Build the Worker's fetch handler. Exported so tests can run it in-process. */
@@ -107,7 +109,9 @@ export function createHandler(opts: HandlerOptions = {}) {
       const loadInventory = opts.loadInventory ?? createInventoryLoader(env);
       // Stateless: a fresh server + transport per request. The Worker holds no session
       // state, so any edge location can answer any request.
-      const server = createMcpServer({ loadInventory, siteUrl });
+      const loadCuration =
+        opts.loadCuration === null ? undefined : opts.loadCuration ?? (opts.loadInventory ? undefined : createCurationLoader(env));
+      const server = createMcpServer({ loadInventory, loadCuration, siteUrl });
       const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
       await server.connect(transport);
       // handleRequest resolves as soon as the response stream is open; the JSON-RPC reply is
