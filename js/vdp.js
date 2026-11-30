@@ -550,6 +550,73 @@
       bf.insertBefore(sec, bf.firstChild);
       markVerifiedToday(sec);
       liftDrop(sec);
+      addAlertRow(sec);
+    }
+    /* 11/30 (Jason, "Yes, P2 + alerts low"): price alerts, under the price history in "This listing", never up by the
+       price where they would compete with Check availability (Autotrader keeps its sign-up in the pricing box below
+       the first screen). One email each time the price drops, one when the car leaves Bestest with the closest
+       matches (leads Worker, src/alerts.js). Shown only while window.BS_PRICE_ALERTS is true (set in the site head
+       code at go-live), so this file can ship before the Worker's ALERTS switch is on. */
+    function addAlertRow(sec) {
+      if (window.BS_PRICE_ALERTS !== true || sec.querySelector('li[data-k="alert"]')) return;
+      var list = sec.querySelector('.bst-facts-listing .bst-rows');
+      var dd = document.getElementById('bst-vin-data');
+      if (!list || !dd) return;
+      var vin = dd.getAttribute('data-vin') || '', slug = dd.getAttribute('data-vdp-slug') || location.pathname.split('/').pop();
+      var price = parseFloat(dd.getAttribute('data-price')) || 0;
+      if (!vin || !price) return;
+      var after = list.querySelector('li[data-k="drop"]') || list.querySelector('li[data-k="seen"]') || list.querySelector('li[data-k="listed"]');
+      var dropped = !!list.querySelector('li[data-k="drop"]');
+      var li = document.createElement('li');
+      li.setAttribute('data-k', 'alert');
+      li.className = 'bst-alert';
+      li.style.setProperty('--bst-i', "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E\")");
+      li.innerHTML = '<b><button type="button" class="bst-alert-open" data-bst-track="price_alert_open">Email me if the price drops' + (dropped ? ' again' : '') + '</button></b> ' +
+        '<span>or if it sells, with the closest matches</span>' +
+        '<form class="bst-alert-form" hidden novalidate>' +
+          '<input type="email" name="email" aria-label="Email" placeholder="Email" autocomplete="email" maxlength="200" required>' +
+          '<input name="company" class="bst-alert-hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+          '<button type="submit">Set alert</button>' +
+          '<small>An email each time the price drops, and one if it sells. Stop anytime.</small>' +
+          '<p class="bst-alert-msg" role="status" hidden></p>' +
+        '</form>';
+      list.insertBefore(li, after ? after.nextSibling : null);
+      if (!document.getElementById('bst-alert-css')) {
+        var st = document.createElement('style'); st.id = 'bst-alert-css';
+        st.textContent = '.bst-alert-open{all:unset;cursor:pointer;color:#217b49;font:inherit;font-weight:700}' +
+          '.bst-alert-form{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}.bst-alert-form[hidden]{display:none}' +
+          '.bst-alert-form input[type=email]{flex:1 1 180px;min-width:0;box-sizing:border-box;border:1px solid #cfd8d2;border-radius:8px;padding:10px 12px;font:500 15px Montserrat,sans-serif}' +
+          '.bst-alert-form button{border:0;border-radius:8px;background:#217b49;color:#fff;padding:10px 16px;font:700 15px Montserrat,sans-serif;cursor:pointer}' +
+          '.bst-alert-form small{flex-basis:100%;font:500 12.5px/1.4 Montserrat,sans-serif;color:#6b7280}.bst-alert-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}' +
+          '.bst-alert-msg{flex-basis:100%;margin:0;font:600 14px/1.45 Montserrat,sans-serif;color:#155539}';
+        document.head.appendChild(st);
+      }
+      var form = li.querySelector('form'), msg = li.querySelector('.bst-alert-msg'), opened = 0;
+      li.querySelector('.bst-alert-open').addEventListener('click', function () {
+        form.hidden = !form.hidden;
+        if (!form.hidden) { opened = Date.now(); form.email.focus(); }
+      });
+      var url = ((typeof window.BS_LEADS_URL === 'string' && window.BS_LEADS_URL) || 'https://bestest-leads.sweet-paper-5a21.workers.dev').replace(/\/+$/, '') + '/alert';
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = form.email.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.hidden = false; msg.textContent = 'Check the email address.'; return; }
+        var btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+        var h1 = document.querySelector('h1');
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          email: email, vin: vin, slug: slug, price: price, company: form.company.value,
+          title: h1 ? h1.textContent.replace(/^Certified\s+/, '').trim() : '', elapsed_ms: Date.now() - opened }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return r.ok && j.ok; }); })
+          .then(function (ok) {
+            msg.hidden = false;
+            if (ok) {
+              msg.textContent = 'Done. You’ll get an email at ' + email + ' if the price drops or the car sells.';
+              Array.prototype.forEach.call(form.querySelectorAll('input,button,small'), function (x) { x.hidden = true; x.style.display = 'none'; });
+              try { if (window.gtag) gtag('event', 'price_alert_set', { listing_price: price }); } catch (err) {}
+            } else { msg.textContent = 'That didn’t go through. Please try again.'; btn.disabled = false; }
+          })
+          .catch(function () { msg.hidden = false; msg.textContent = 'That didn’t go through. Please try again.'; btn.disabled = false; });
+      });
     }
     /* 11/30 (Jason, "Yes, P2"): a price cut shows at the top, under the price: the old price beside it crossed out
        and one dated line ("$1,515 lower than when it was listed Nov 20th. Price history >"). The words are the served
