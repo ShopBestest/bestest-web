@@ -449,7 +449,8 @@
   // ── Feed load ───────────────────────────────────────────────────────────────
   function readFeedCache(){try{var raw=sessionStorage.getItem(FEED_CACHE_KEY);if(!raw)return null;var p=JSON.parse(raw);if(!p||!p.timestamp||!p.records)return null;if(Date.now()-p.timestamp>CACHE_TTL_MS){sessionStorage.removeItem(FEED_CACHE_KEY);return null;}return p.records;}catch(e){return null;}}
   function writeFeedCache(records){try{sessionStorage.setItem(FEED_CACHE_KEY,JSON.stringify({timestamp:Date.now(),records:records}));}catch(e){}}
-  function loadFeed(){
+  function loadFeed(attempt){
+    attempt=attempt||1;
     var cached=readFeedCache();
     if(cached){onFeed(cached);return;}
     showProgress();
@@ -458,10 +459,13 @@
       writeFeedCache(records);
       onFeed(records);
     }).catch(function(){
-      // Feed unavailable — leave the server-rendered first-page cards in place so the
-      // page still shows inventory; just no client-side filter/sort.
+      // One retry, then give up. Giving up must NOT call fullReady(): with no items, render() would set the
+      // grid to '' and the counter to "0 Bestest listings" (12/1). feedReady stays false, so render() keeps
+      // returning early and the server-rendered cards stay as the page; filters and sort just don't run.
+      if(attempt<2){setTimeout(function(){loadFeed(attempt+1);},2000);return;}
+      feedFailed=true;
       hideProgress();
-      loadComplete=true;fullReady();
+      if(window.console&&console.warn)console.warn('Bestest: inventory feed unavailable; showing the server-rendered cards.');
     });
   }
   function onFeed(records){
@@ -471,7 +475,7 @@
     hideProgress();
     fullReady();
   }
-  var feedReady=false;
+  var feedReady=false, feedFailed=false;
   function fullReady(){feedReady=true;refilterPreservingState();render();}
   function ensureProgressEl(){var el=document.getElementById('bs-progress');if(el)return el;el=document.createElement('div');el.id='bs-progress';el.className='bs-progress bs-indeterminate';el.innerHTML='<div class="bs-progress-fill" id="bs-progress-fill"></div>';document.body.appendChild(el);return el;}
   function showProgress(){var el=ensureProgressEl();el.offsetHeight;el.classList.add('bs-show');}
@@ -704,7 +708,7 @@
   }
   function closeAll(force){if(!force&&bsLock)return;document.querySelectorAll('.bs-drop').forEach(function(d){d.classList.remove('bs-open');});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inject); else setTimeout(inject,300);
-  window.Bestest={state:state,applyFilters:applyFilters,getAllItems:function(){return allItems;},getData:getData,isReady:function(){return feedReady;},onReady:function(cb){if(feedReady)cb(); else {var iv=setInterval(function(){if(feedReady){clearInterval(iv);cb();}},100);}}};
+  window.Bestest={state:state,applyFilters:applyFilters,getAllItems:function(){return allItems;},getData:getData,isReady:function(){return feedReady;},onReady:function(cb){if(feedReady)cb(); else {var iv=setInterval(function(){if(feedReady){clearInterval(iv);cb();}else if(feedFailed)clearInterval(iv);},100);}}};
   // distance.js calls this once the visitor's zip lat/lng resolves; re-sort if nearest-first
   // is active off the user's location (city pages use BS_CITY and don't need this).
   window.__bsOnUserLatLng=function(){if(sortKey==='distance-asc'&&!(window.BS_CITY&&typeof window.BS_CITY.lat==='number')){refilterPreservingState();render();}};
