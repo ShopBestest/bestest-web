@@ -94,6 +94,7 @@
             }
           ]
         },
+        "demo_recording_url": "https://cdn.jsdelivr.net/gh/ShopBestest/bestest-web@7be2226/workers/bestest-mcp/openai-plugin/review/bestest-chatgpt-review-walkthrough.mp4",
         "commerce": false,
         "commerce_description": "Bestest sells nothing and takes no payments. Results link to listings on shopbestest.com; buyers deal with the selling dealership directly."
       },
