@@ -562,7 +562,44 @@
       bf.insertBefore(sec, bf.firstChild);
       markVerifiedToday(sec);
       liftDrop(sec);
+      liftDeal(sec);
       addAlertRow(sec);
+    }
+    /* 12/1 (Jason, decision sheet: "Pill only, no dollar row"): the price label. The pipeline serves it at the top of the
+       facts section (.bst-deal-served, hidden by class; vdp_deal.py, VDP_DEAL_LABEL), so a crawler reads "Great price" in
+       the HTML. Here it is seated under the price (under the price-drop line when there is one) and shown. Only the three
+       ruled words are accepted; nothing served, nothing shown, and no style tag is added. */
+    var DEAL_WORDS = { great: 'Great price', good: 'Good price', fair: 'Fair price' };
+    function liftDeal(sec) {
+      var served = sec.querySelector('.bst-deal-served');
+      var rail = document.getElementById('bst-rail-top'), priceEl = rail && rail.nextElementSibling;
+      if (!served || !priceEl || document.querySelector('.bst-deal')) return;
+      var kind = served.getAttribute('data-deal');
+      if (!DEAL_WORDS[kind]) return;
+      if (!document.getElementById('bst-deal-css')) {
+        var st = document.createElement('style'); st.id = 'bst-deal-css';
+        st.textContent = ".bst-deal{margin:10px 0 4px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#0E1523}" +
+          ".bst-deal,.bst-deal *{font-family:'Montserrat Self',Montserrat,sans-serif}" +
+          ".bst-deal-pill{display:inline-block;font-weight:700;font-size:14px;line-height:1;padding:8px 13px;border-radius:999px;letter-spacing:.01em}" +
+          ".bst-deal-great{background:#155539;color:#fff}.bst-deal-good{background:#e6f4ec;color:#155539;border:1px solid #b9dcc8}" +
+          ".bst-deal-fair{background:#f3f4f3;color:#3b4350;border:1px solid #e3e7e4}" +
+          ".bst-deal-how{font-size:12.5px;color:#1a6f4a;text-decoration:underline}";
+        document.head.appendChild(st);
+      }
+      var box = document.createElement('div'), pill = document.createElement('span');
+      box.className = 'bst-deal';
+      pill.className = 'bst-deal-pill bst-deal-' + kind;
+      pill.textContent = DEAL_WORDS[kind];
+      box.appendChild(pill);
+      var how = served.querySelector('a.bst-deal-how');
+      if (how && /^\/methodology(#[\w-]+)?$/.test(how.getAttribute('href') || '')) {
+        var a = document.createElement('a');
+        a.className = 'bst-deal-how'; a.href = how.getAttribute('href'); a.textContent = 'How we compare prices';
+        box.appendChild(a);
+      }
+      var after = document.querySelector('.bst-drop-line') || priceEl;
+      after.parentNode.insertBefore(box, after.nextSibling);
+      served.parentNode.removeChild(served);
     }
     /* 11/30 (Jason, "Yes, P2 + alerts low"): price alerts, under the price history in "This listing", never up by the
        price where they would compete with Check availability (Autotrader keeps its sign-up in the pricing box below
