@@ -90,7 +90,7 @@ describe('search_cars', () => {
     expect(first.miles).toBe(31000);
     expect(first.dealer).toBe('Norm Reeves Honda Irvine');
     expect(first.dealer_city).toBe('Irvine');
-    expect(first.url).toBe('https://shopbestest.com/used/2021-honda-cr-v-ex-l-1003');
+    expect(first.url).toBe('https://shopbestest.com/used/2021-honda-cr-v-ex-l-1003?bst_src=mcp_connector');
     expect(first.image_url).toBe('https://res.cloudinary.com/bestest/image/upload/w_800/crv-1003.jpg');
     expect(first.distance_miles).toBeNull();
     const t = text(r);
@@ -168,7 +168,7 @@ describe('get_car', () => {
   it('finds by slug and by id and includes the VDP link and photo', async () => {
     const bySlug = await call('get_car', { slug: '2023-toyota-rav4-prime-se-1006' });
     expect(bySlug.isError).toBeFalsy();
-    expect(bySlug.structuredContent.car.url).toBe('https://shopbestest.com/used/2023-toyota-rav4-prime-se-1006');
+    expect(bySlug.structuredContent.car.url).toBe('https://shopbestest.com/used/2023-toyota-rav4-prime-se-1006?bst_src=mcp_connector');
     expect(bySlug.structuredContent.car.certified_pre_owned).toBe(true);
     expect(text(bySlug)).toContain('Photo: https://res.cloudinary.com/bestest/image/upload/w_800/rav4prime-1006.jpg');
     expect(text(bySlug)).toMatch(NOTE);
@@ -194,7 +194,7 @@ describe('list_segments', () => {
     expect(r.isError).toBeFalsy();
     const segs = r.structuredContent.segments;
     const compact = segs.find((s: any) => s.segment === 'Compact SUV');
-    expect(compact).toMatchObject({ count: 5, min_price: 26800, max_price: 39900, url: 'https://shopbestest.com/used-cars/best-used-compact-suvs' });
+    expect(compact).toMatchObject({ count: 5, min_price: 26800, max_price: 39900, url: 'https://shopbestest.com/used-cars/best-used-compact-suvs?bst_src=mcp_connector' });
     expect(r.structuredContent.total_cars).toBe(10);
     expect(text(r)).toMatch(/Compact SUV: 5 screened cars, \$26,800–\$39,900/);
     expect(text(r)).toMatch(NOTE);
@@ -291,5 +291,43 @@ describe('docs page and icon', () => {
     const r = await handler(new Request('https://x.test/favicon.ico'), { FEED_URL: 'https://feed.test/' } as any);
     expect(r.status).toBe(302);
     expect(r.headers.get('location')).toContain('bestest-icon-512.png');
+  });
+});
+
+describe('link tag (GA4 source split)', () => {
+  const asClient = async (ua: string) => {
+    const h = createHandler({ loadInventory: async () => normalizeFeed(fixture) });
+    const f: typeof fetch = (input, init) => {
+      const req = new Request(input as RequestInfo, init);
+      req.headers.set('user-agent', ua);
+      return h(req, env);
+    };
+    const c = new Client({ name: 'ua-client', version: '0.0.0' });
+    await c.connect(new StreamableHTTPClientTransport(new URL('https://mcp.test/mcp'), { fetch: f }));
+    return c;
+  };
+
+  it('tags every site link by caller and leaves the site field clean', async () => {
+    const claude = await asClient('Claude-User');
+    const r = (await claude.callTool({ name: 'search_cars', arguments: { make: 'Honda' } })) as ToolResult;
+    expect(r.structuredContent.cars[0].url).toMatch(/\/used\/[^?]+\?bst_src=claude_connector$/);
+    expect(r.structuredContent.site).toBe('https://shopbestest.com');
+    const t = text(r);
+    expect(t).not.toMatch(/shopbestest\.com\/used\/[^\s?]+(\s|$)/);
+    expect(t).toContain('https://shopbestest.com?bst_src=claude_connector');
+    expect(t).not.toContain('bst_src=claude_connector?');
+    await claude.close();
+
+    const gpt = await asClient('openai-mcp/1.0.0');
+    const g = (await gpt.callTool({ name: 'list_segments', arguments: {} })) as ToolResult;
+    expect(g.structuredContent.segments[0].url).toContain('?bst_src=chatgpt_connector');
+    await gpt.close();
+  });
+
+  it('get_car accepts a tagged listing URL', async () => {
+    const first = (await call('search_cars', { make: 'Toyota' })).structuredContent.cars[0];
+    const r = await call('get_car', { slug: first.url });
+    expect(r.isError).toBeFalsy();
+    expect(r.structuredContent.car.id).toBe(first.id);
   });
 });

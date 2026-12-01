@@ -31,6 +31,38 @@ export interface ServerOptions {
   /** Optional: Bestest's model-level verdicts, used to explain an empty make/model search. */
   loadCuration?: CurationLoader;
   siteUrl: string;
+  /** Optional query tag added to every Bestest link the tools return, e.g. "bst_src=claude_connector". */
+  linkTag?: string;
+}
+
+/** Which assistant is calling, from its User-Agent, as a GA4 link tag (2026-11-30, Jason's go). */
+export function linkTagFor(userAgent: string | null | undefined): string {
+  const ua = userAgent || '';
+  if (/claude|anthropic/i.test(ua)) return 'bst_src=claude_connector';
+  if (/openai|chatgpt/i.test(ua)) return 'bst_src=chatgpt_connector';
+  return 'bst_src=mcp_connector';
+}
+
+/** Add the tag to every link to the Bestest site in a string or a result object. The `site` field stays clean. */
+export function tagLinks<T>(value: T, siteUrl: string, tag: string | undefined): T {
+  if (!tag) return value;
+  const base = siteUrl.replace(/\/$/, '');
+  const esc = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`${esc}(?:/[^\\s)\\]"'<>]*)?`, 'g');
+  const tagOne = (m: string): string => {
+    const trail = m.match(/[.,;:!]+$/)?.[0] ?? '';
+    const u = trail ? m.slice(0, -trail.length) : m;
+    if (u.includes('bst_src=')) return m;
+    const [path, hash] = u.split('#');
+    return `${path}${path.includes('?') ? '&' : '?'}${tag}${hash !== undefined ? '#' + hash : ''}${trail}`;
+  };
+  const walk = (v: unknown, key?: string): unknown => {
+    if (typeof v === 'string') return key === 'site' ? v : v.replace(re, tagOne);
+    if (Array.isArray(v)) return v.map((x) => walk(x));
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
+    return v;
+  };
+  return walk(value) as T;
 }
 
 /** One line that goes on every response. */
@@ -118,7 +150,7 @@ interface ToolText {
   isError?: boolean;
 }
 
-function textResult(text: string, structured?: Record<string, unknown>): ToolText {
+function baseTextResult(text: string, structured?: Record<string, unknown>): ToolText {
   return { content: [{ type: 'text', text }], structuredContent: structured };
 }
 
@@ -261,7 +293,9 @@ export function formatVerdict(siteUrl: string, cur: Curation, hit: { row: Curati
 }
 
 export function createMcpServer(opts: ServerOptions): McpServer {
-  const { loadInventory, loadCuration, siteUrl } = opts;
+  const { loadInventory, loadCuration, siteUrl, linkTag } = opts;
+  const textResult = (text: string, structured?: Record<string, unknown>): ToolText =>
+    tagLinks(baseTextResult(text, structured), siteUrl, linkTag);
   const server = new McpServer(
     {
       name: 'bestest',
