@@ -1613,7 +1613,8 @@
        because it is the first place the page names him (Jason 12/1: "first mention"); the Ask Jason box lower
        down drops its own on these pages (body.bstb-has-take) and keeps the KBB line. The CSS rides here, like
        bstb-fq, because the VDPs Template head inlines its own copy of vdp.css: a pin bump alone ships it. The
-       pipeline (vdp_render.body_html) serves <h2>Jason says</h2> + a blockquote with his paragraph. */
+       pipeline (vdp_render.body_html) serves <h2>Jason says</h2> + a blockquote with his paragraph, as section id
+       'says' (not the old 'take', so a page whose script pin is older than this never draws the box at all). */
     var TAKE_PHOTO = 'https://cdn.prod.website-files.com/69b859ffef6f024daf9962a7/6af780fee064d45e0a481ce2_ja-headshot-circle-160.webp';   // same cutout as the Ask Jason box
     var TAKE_CSS = [
       'body.bstb .bstb-take{background:#e8f4ea;border:0;border-radius:18px;padding:24px 26px 22px;position:relative;overflow:hidden;font-family:\'Montserrat\',sans-serif}',
@@ -1835,7 +1836,7 @@
     function closerB(b) {
       var dl = b.dealer || {}, anchor = document.getElementById('bst-same-model-section');
       if (!anchor) return;
-      var hasTake = ((b.content && b.content.sections) || []).indexOf('take') > -1;
+      var hasTake = ((b.content && b.content.sections) || []).indexOf('says') > -1;
       var addr = [dl.street, dl.city, ['CA', dl.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
       /* 10/28 (Jason): founder sign-off redesigned (green block, big green quote glyph, headshot) and moved
          BELOW the dealer disclosure so it is the last human word before the footer. Self-contained CSS
@@ -1891,7 +1892,7 @@
         var feat = mFeatures(secs.features);
         if (feat) { var fa = firstH3 || qs; if (fa) col.insertBefore(feat.frag, fa); else col.appendChild(feat.frag); firstH3 = feat.h3; }
         putBefore(mWarranty(secs.warranty), firstH3 || qs);
-        putBefore(mTake(secs.take), firstH3 || qs);
+        putBefore(mTake(secs.says), firstH3 || qs);
         var bars = mBars(b);
         putBefore(mReliability(b, secs.reliability), qs);      // just ahead of the chart whose Reliability bar it explains
         if (bars) { putBefore(bars, qs); fitBarLabels(bars); }
@@ -1902,7 +1903,7 @@
         var cut = mFunnel(b, secs.funnel);
         if (cut) col.appendChild(cut);
       } else if (about) {
-        [mListing(secs.listing), mWarranty(secs.warranty), mFeatures(secs.features, true), mTake(secs.take)].forEach(function (m) {
+        [mListing(secs.listing), mWarranty(secs.warranty), mFeatures(secs.features, true), mTake(secs.says)].forEach(function (m) {
           if (m) about.parentNode.insertBefore(m, about);
         });
         var bars = mBars(b);
