@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bestest",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "description": "Search Orange County, California used cars that passed Bestest's screen, and get Bestest's verdict on models it doesn't list.",
   "author": {
     "name": "Bestest",
@@ -25,7 +25,7 @@
         "shortDescription": "Screened used cars in OC, CA",
         "longDescription": "Bestest is a curated used-car marketplace for Orange County, California. Every car on Bestest has already passed its screen: an approved model, year and trim, under 50,000 miles, sold by a franchised new-car dealership. This plugin searches that screened inventory and brings Bestest's judgment into the conversation.\n\nAsk for a segment (compact SUV, minivan, luxury midsize SUV), a make and model, a powertrain (hybrid, plug-in hybrid, electric), a price or mileage cap, a minimum model year, or a ZIP code and radius. You get the cars that qualify, with price, miles, dealer, distance, a photo and a link to the listing on shopbestest.com.\n\nAsk about a model Bestest doesn't list, like a used Nissan Rogue, and you get Bestest's verdict: not listed, or not recommended with Bestest's reason and a link to the full write-up.\n\nCoverage is Orange County and nearby Southern California dealers only. No account or sign-in. Read-only: the plugin can't contact dealers, hold cars or make purchases.",
         "developerName": "Bestest",
-        "category": "Shopping",
+        "category": "Other",
         "capabilities": [
           "Search screened used-car listings",
           "Look up a listing",
@@ -102,7 +102,7 @@
         "countries": [
           "US"
         ],
-        "release_notes": "Initial release: search_cars, get_car and list_segments over Bestest's screened Orange County used-car inventory, with Bestest's verdict on models it doesn't list."
+        "release_notes": "Initial release: search_cars, get_car and list_segments over Bestest's screened Orange County used-car inventory, with Bestest's verdict on models it doesn't list. Note on the name: \"Bestest\" is the registered brand of the publisher, Bestest Automotive LLC (shopbestest.com), not a ranking or quality claim; the listing describes what the plugin does in plain terms."
       }
     }
   }
