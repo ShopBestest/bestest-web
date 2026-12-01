@@ -83,3 +83,8 @@ li[data-k="fees"]{--bst-i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.or
 @media(min-width:601px){
   #bst-below-fold.bst-has-facts [style*="grid-template-columns:repeat(4,1fr)"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important;max-width:700px}
 }
+
+/* Breadcrumb (2026-11-30): the served crumb vdp.js seats in .bst-crumb. One line on phones: the first step
+   ("OC's Best Used Cars") and its separator drop below 600px; the logo already goes home. */
+.bst-crumb-served { display: none; }
+@media (max-width: 600px) { .bst-crumb .bst-crumb-root, .bst-crumb .bst-crumb-root + .bst-crumb-sep { display: none; } }
