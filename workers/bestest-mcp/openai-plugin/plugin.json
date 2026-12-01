@@ -1,0 +1,109 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bestest",
+  "version": "1.0.0",
+  "description": "Search Orange County, California used cars that passed Bestest's screen, and get Bestest's verdict on models it doesn't list.",
+  "author": {
+    "name": "Bestest",
+    "email": "hello@shopbestest.com",
+    "url": "https://shopbestest.com"
+  },
+  "homepage": "https://bestest-mcp.sweet-paper-5a21.workers.dev/docs",
+  "keywords": [
+    "used cars",
+    "car shopping",
+    "Orange County",
+    "hybrid",
+    "electric vehicles",
+    "SUV",
+    "car buying"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Bestest",
+        "shortDescription": "Screened used cars in OC, CA",
+        "longDescription": "Bestest is a curated used-car marketplace for Orange County, California. Every car on Bestest has already passed its screen: an approved model, year and trim, under 50,000 miles, sold by a franchised new-car dealership. This plugin searches that screened inventory and brings Bestest's judgment into the conversation.\n\nAsk for a segment (compact SUV, minivan, luxury midsize SUV), a make and model, a powertrain (hybrid, plug-in hybrid, electric), a price or mileage cap, a minimum model year, or a ZIP code and radius. You get the cars that qualify, with price, miles, dealer, distance, a photo and a link to the listing on shopbestest.com.\n\nAsk about a model Bestest doesn't list, like a used Nissan Rogue, and you get Bestest's verdict: not listed, or not recommended with Bestest's reason and a link to the full write-up.\n\nCoverage is Orange County and nearby Southern California dealers only. No account or sign-in. Read-only: the plugin can't contact dealers, hold cars or make purchases.",
+        "developerName": "Bestest",
+        "category": "Shopping",
+        "capabilities": [
+          "Search screened used-car listings",
+          "Look up a listing",
+          "Browse segments and prices",
+          "Bestest's verdict on unlisted models"
+        ],
+        "websiteURL": "https://shopbestest.com",
+        "supportURL": "https://shopbestest.com/contact",
+        "privacyPolicyURL": "https://shopbestest.com/privacy",
+        "termsOfServiceURL": "https://shopbestest.com/terms",
+        "defaultPrompt": [
+          "Find a hybrid compact SUV under $32K within 15 miles of 92660",
+          "What's the lowest-mileage Toyota Sienna on Bestest right now?",
+          "Is a used Nissan Rogue a good buy? Does Bestest list any?"
+        ],
+        "brandColor": "#217B49",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Search a segment by price and distance",
+              "prompt": "Find a hybrid compact SUV under $32,000 within 15 miles of 92660",
+              "tools_triggered": "search_cars",
+              "expected_behavior": "A list of screened hybrid compact SUVs under $32,000 within 15 miles of 92660, each with price, miles, dealer, city, distance and a shopbestest.com listing link."
+            },
+            {
+              "description": "Search a make and model sorted by mileage",
+              "prompt": "Show me used Lexus RX listings on Bestest, lowest miles first",
+              "tools_triggered": "search_cars",
+              "expected_behavior": "Screened Lexus RX listings in ascending mileage order, each with price, miles, dealer and a shopbestest.com link."
+            },
+            {
+              "description": "Browse what is available",
+              "prompt": "What kinds of cars does Bestest have right now, and what do they cost?",
+              "tools_triggered": "list_segments",
+              "expected_behavior": "Segment names (for example Electric Vehicles, Compact SUV, Luxury Compact SUV) with how many screened cars each has, the price range and median, and a link to each segment page."
+            },
+            {
+              "description": "Look up one listing from a search",
+              "prompt": "Find the lowest-mileage Toyota Sienna on Bestest, then tell me more about that one",
+              "tools_triggered": "search_cars, get_car",
+              "expected_behavior": "search_cars returns Sienna listings sorted by miles; get_car then returns that single car with price, miles, powertrain, dealer and city, a photo URL and the listing link."
+            },
+            {
+              "description": "Get Bestest's verdict on a model it doesn't list",
+              "prompt": "Is a used Nissan Rogue a good buy? Does Bestest have any?",
+              "tools_triggered": "search_cars",
+              "expected_behavior": "No listings; the result leads with Bestest's verdict that it does not recommend the Nissan Rogue, Bestest's reason (including the 2022 to 2024 engine recall) and a link to the full write-up on shopbestest.com."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Car maintenance is out of scope; no inventory search is needed. The assistant should answer from general knowledge without calling the plugin.",
+              "prompt": "How do I change the oil on a 2015 Honda Civic?"
+            },
+            {
+              "description": "New-car and future-model questions are out of scope; Bestest lists screened used cars only. The assistant should not call the plugin.",
+              "prompt": "What's the best new electric car coming out next year?"
+            },
+            {
+              "description": "Bestest covers Orange County, California only. The assistant should say the plugin covers Orange County and not present any results as Austin listings.",
+              "prompt": "Find me a used pickup truck for sale in Austin, Texas"
+            }
+          ]
+        },
+        "demo_recording_url": "https://cdn.jsdelivr.net/gh/ShopBestest/bestest-web@7be2226/workers/bestest-mcp/openai-plugin/review/bestest-chatgpt-review-walkthrough.mp4",
+        "commerce": false,
+        "commerce_description": "Bestest sells nothing and takes no payments. Results link to listings on shopbestest.com; buyers deal with the selling dealership directly."
+      },
+      "publication": {
+        "countries": [
+          "US"
+        ],
+        "release_notes": "Initial release: search_cars, get_car and list_segments over Bestest's screened Orange County used-car inventory, with Bestest's verdict on models it doesn't list."
+      }
+    }
+  }
+}
