@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fixture from './fixture.json';
 import { normalizeFeed, searchCars } from '../src/inventory.js';
 import { displayName, formatCar, formatSearch } from '../src/mcp.js';
+import { linkTagFor, tagLinks } from '../src/mcp.js';
 
 const SITE = 'https://shopbestest.com';
 const cars = normalizeFeed(fixture);
@@ -30,5 +31,24 @@ describe('response text', () => {
     const car = cars.find((c) => c.id === '1002')!;
     expect(formatCar(SITE, car).split('\n')[0]).toBe('2023 Toyota RAV4 Hybrid XLE');
     expect(formatSearch(SITE, searchCars(cars, { powertrain: 'hybrid' }), 'hybrid')).not.toMatch(/Hybrid Hybrid/);
+  });
+});
+
+describe('tagLinks', () => {
+  const site = 'https://shopbestest.com';
+  it('appends the tag, keeps punctuation, hash and existing queries, never doubles', () => {
+    const tag = 'bst_src=claude_connector';
+    expect(tagLinks('See https://shopbestest.com/best-used/nissan-rogue.', site, tag)).toBe('See https://shopbestest.com/best-used/nissan-rogue?bst_src=claude_connector.');
+    expect(tagLinks('https://shopbestest.com/used/a?x=1#p', site, tag)).toBe('https://shopbestest.com/used/a?x=1&bst_src=claude_connector#p');
+    expect(tagLinks('https://shopbestest.com/used/a?bst_src=x', site, tag)).toBe('https://shopbestest.com/used/a?bst_src=x');
+    expect(tagLinks('photo https://res.cloudinary.com/x.jpg', site, tag)).toBe('photo https://res.cloudinary.com/x.jpg');
+    expect(tagLinks({ site, url: site + '/used/a' }, site, tag)).toEqual({ site, url: site + '/used/a?bst_src=claude_connector' });
+    expect(tagLinks('https://shopbestest.com/used/a', site, undefined)).toBe('https://shopbestest.com/used/a');
+  });
+  it('names the caller from its User-Agent', () => {
+    expect(linkTagFor('Claude-User')).toBe('bst_src=claude_connector');
+    expect(linkTagFor('Mozilla/5.0 (compatible; Claude-User/1.0; +Claude-User@anthropic.com)')).toBe('bst_src=claude_connector');
+    expect(linkTagFor('openai-mcp/1.0.0')).toBe('bst_src=chatgpt_connector');
+    expect(linkTagFor(null)).toBe('bst_src=mcp_connector');
   });
 });

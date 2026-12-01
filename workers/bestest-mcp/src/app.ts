@@ -3,7 +3,7 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { createCurationLoader, createInventoryLoader, type CurationLoader, type FeedEnv, type InventoryLoader } from './feed.js';
 import { zipCount } from './geo.js';
-import { SERVER_VERSION, createMcpServer } from './mcp.js';
+import { SERVER_VERSION, createMcpServer, linkTagFor } from './mcp.js';
 import { ICON_URL, docsHtml } from './docs.js';
 
 export interface Env extends FeedEnv {
@@ -112,7 +112,7 @@ export function createHandler(opts: HandlerOptions = {}) {
       // state, so any edge location can answer any request.
       const loadCuration =
         opts.loadCuration === null ? undefined : opts.loadCuration ?? (opts.loadInventory ? undefined : createCurationLoader(env));
-      const server = createMcpServer({ loadInventory, loadCuration, siteUrl });
+      const server = createMcpServer({ loadInventory, loadCuration, siteUrl, linkTag: linkTagFor(request.headers.get('user-agent')) });
       const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
       await server.connect(transport);
       // handleRequest resolves as soon as the response stream is open; the JSON-RPC reply is
