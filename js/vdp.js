@@ -1608,12 +1608,43 @@
       return sec;
     }
 
+    /* 12/1 (Jason: "let's launch our first Jason says"): the box in the founder sign-off's look, as ruled 10/28
+       (green block, big green quote glyph, Montserrat; the serif is gone). The box carries the page's one photo,
+       because it is the first place the page names him (Jason 12/1: "first mention"); the Ask Jason box lower
+       down drops its own on these pages (body.bstb-has-take) and keeps the KBB line. The CSS rides here, like
+       bstb-fq, because the VDPs Template head inlines its own copy of vdp.css: a pin bump alone ships it. The
+       pipeline (vdp_render.body_html) serves <h2>Jason says</h2> + a blockquote with his paragraph, as section id
+       'says' (not the old 'take', so a page whose script pin is older than this never draws the box at all). */
+    var TAKE_PHOTO = 'https://cdn.prod.website-files.com/69b859ffef6f024daf9962a7/6af780fee064d45e0a481ce2_ja-headshot-circle-160.webp';   // same cutout as the Ask Jason box
+    var TAKE_CSS = [
+      'body.bstb .bstb-take{background:#e8f4ea;border:0;border-radius:18px;padding:24px 26px 22px;position:relative;overflow:hidden;font-family:\'Montserrat\',sans-serif}',
+      'body.bstb .bstb-take-h{font:800 20px/1.3 \'Montserrat\',sans-serif;color:#155539;margin:0 0 12px;position:relative}',
+      'body.bstb .bstb-take-mark{position:absolute;top:14px;right:22px;font:800 110px/.8 \'Montserrat\',sans-serif;color:#217b49;opacity:.3;height:50px;overflow:hidden;pointer-events:none;user-select:none}',
+      'body.bstb .bstb-take blockquote{margin:0;padding:0;border:0;background:none;position:relative;text-align:left}',
+      'body.bstb .bstb-take blockquote p{font:500 16px/1.65 \'Montserrat\',sans-serif;color:#1a3d1f;margin:0 0 12px;text-align:left}',
+      'body.bstb .bstb-take blockquote p::before{content:none}',
+      'body.bstb .bstb-take blockquote p:last-child{margin-bottom:0}',
+      'body.bstb .bstb-take .bstb-byline{display:flex;align-items:center;gap:10px;margin:16px 0 0;position:relative;font:500 13px/1.4 \'Montserrat\',sans-serif;color:#3d5e41}',
+      'body.bstb .bstb-take .bstb-byline img{width:44px;height:44px;flex:none;display:block}',
+      'body.bstb .bstb-take .bstb-byline b{display:inline;font:700 13px/1.4 \'Montserrat\',sans-serif;letter-spacing:0;text-transform:none;color:#1a3d1f}',
+      'body.bstb-has-take .bstaj-photo{display:none}',
+      '@media(max-width:600px){body.bstb .bstb-take{padding:20px 18px 18px}body.bstb .bstb-take blockquote p{font-size:15px}body.bstb .bstb-take-mark{font-size:100px;right:10px;height:46px}}'
+    ].join('');
+
     function mTake(nodes) {
       if (!nodes || !nodes.length) return null;
+      if (!document.getElementById('bstb-take-css')) {
+        var st = document.createElement('style');
+        st.id = 'bstb-take-css';
+        st.textContent = TAKE_CSS;
+        document.head.appendChild(st);
+      }
       var sec = section('bstb-take', nodes);
       sec.querySelector('h2').className = 'bstb-take-h';
-      sec.insertAdjacentHTML('beforeend', '<div class="bstb-byline"><span class="bstb-ava" aria-hidden="true">JA</span><div><b>Jason Allan</b>'
-        + '<small>Bestest founder and former head of vehicle reviews and ratings at Kelley Blue Book</small></div></div>');
+      sec.insertAdjacentHTML('afterbegin', '<div class="bstb-take-mark" aria-hidden="true">&ldquo;</div>');
+      sec.insertAdjacentHTML('beforeend', '<div class="bstb-byline"><img src="' + TAKE_PHOTO + '" alt="Jason Allan" width="44" height="44" loading="lazy" decoding="async">'
+        + '<span><b>Jason Allan</b>, Bestest founder</span></div>');
+      document.body.classList.add('bstb-has-take');
       return sec;
     }
 
@@ -1805,7 +1836,7 @@
     function closerB(b) {
       var dl = b.dealer || {}, anchor = document.getElementById('bst-same-model-section');
       if (!anchor) return;
-      var hasTake = ((b.content && b.content.sections) || []).indexOf('take') > -1;
+      var hasTake = ((b.content && b.content.sections) || []).indexOf('says') > -1;
       var addr = [dl.street, dl.city, ['CA', dl.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
       /* 10/28 (Jason): founder sign-off redesigned (green block, big green quote glyph, headshot) and moved
          BELOW the dealer disclosure so it is the last human word before the footer. Self-contained CSS
@@ -1861,7 +1892,7 @@
         var feat = mFeatures(secs.features);
         if (feat) { var fa = firstH3 || qs; if (fa) col.insertBefore(feat.frag, fa); else col.appendChild(feat.frag); firstH3 = feat.h3; }
         putBefore(mWarranty(secs.warranty), firstH3 || qs);
-        putBefore(mTake(secs.take), firstH3 || qs);
+        putBefore(mTake(secs.says), firstH3 || qs);
         var bars = mBars(b);
         putBefore(mReliability(b, secs.reliability), qs);      // just ahead of the chart whose Reliability bar it explains
         if (bars) { putBefore(bars, qs); fitBarLabels(bars); }
@@ -1872,7 +1903,7 @@
         var cut = mFunnel(b, secs.funnel);
         if (cut) col.appendChild(cut);
       } else if (about) {
-        [mListing(secs.listing), mWarranty(secs.warranty), mFeatures(secs.features, true), mTake(secs.take)].forEach(function (m) {
+        [mListing(secs.listing), mWarranty(secs.warranty), mFeatures(secs.features, true), mTake(secs.says)].forEach(function (m) {
           if (m) about.parentNode.insertBefore(m, about);
         });
         var bars = mBars(b);
