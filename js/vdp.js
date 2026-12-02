@@ -303,6 +303,15 @@
     function escapeHtml(s) {
       return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     }
+    /* 12/2 (Jason): the brand once, as the pipeline's trim_names.brand_once writes it: "Mazda3", never "Mazda Mazda3";
+       "Mercedes-AMG GLC", never "Mercedes-Benz Mercedes-AMG GLC". Any other make and model joined with a space. */
+    function makeModel(make, model) {
+      make = String(make || '').trim(); model = String(model || '').trim();
+      if (!make) return model;
+      if (model.toLowerCase().indexOf(make.toLowerCase()) === 0 && /\d/.test(model.charAt(make.length))) return model;
+      if (/^Mercedes-(AMG|Maybach)\b/.test(model)) return model;
+      return make + ' ' + model;
+    }
     function li(name) {
       return '<svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:22px;height:22px;stroke:#555;stroke-width:1.5;display:block;">' + SPEC_ICONS[name] + '</svg>';
     }
@@ -1365,7 +1374,7 @@
       }
   
       if (modelPool.length >= MIN_RESULTS) {
-        if (modelHeading) modelHeading.textContent = 'More ' + d.make + ' ' + d.model + ' listings';
+        if (modelHeading) modelHeading.textContent = 'More ' + makeModel(d.make, d.model) + ' listings';
         if (modelRow) modelRow.innerHTML = pickRandom(modelPool, SHOW_COUNT).map(scCardHTML).join('');
         if (modelSection) modelSection.style.display = '';
       }
@@ -1713,6 +1722,9 @@
             ? '<p><b>Reviews:</b> Car and Driver, Kelley Blue Book and Edmunds ratings of ' + bb.reviews_year + ' models.</p>' : '')
         + (has('Reliability') ? '<p><b>Reliability' + every + ':</b> expected repair costs at about 30,000 miles, from California extended-warranty rate filings.</p>' : '')
         + (has('Five-year resale') ? '<p><b>Resale' + every + ':</b> value kept after five years, from CarEdge and iSeeCars.</p>' : '')
+        /* 12/2: the sale-age resale bar (the resale check's own numbers); the pipeline writes the note, so a later change
+           to the measure needs no script change */
+        + (has('Resale when you sell') && bb.resale_note ? '<p><b>Resale when you sell' + every + ':</b> ' + escapeHtml(bb.resale_note) + '</p>' : '')
         + (f && f.as_of ? '<p><b>Listings:</b> used ' + escapeHtml(plural(l.model)) + ' for sale at Orange County dealers on ' + fmtDate(f.as_of) + ' (Marketcheck) and on Bestest today.</p>' : '');
       var sec = document.createElement('section');
       sec.className = 'bstb-card bstb-why';
@@ -1722,7 +1734,7 @@
         + '.bstb-info summary{position:absolute;top:18px;right:18px;cursor:pointer;list-style:none;width:22px;height:22px;box-sizing:border-box;border:1.5px solid #6b7280;border-radius:50%;'
         + 'font:italic 700 13px/19px Georgia,serif;text-align:center;color:#6b7280}.bstb-info summary::-webkit-details-marker{display:none}'
         + '.bstb-info[open] summary{background:#155539;border-color:#155539;color:#fff}</style>'
-        + '<h2 class="bstb-h2">' + escapeHtml((l.make ? l.make + ' ' : '') + l.model) + ' vs. non-Bestest ' + seg.plural + '</h2>'
+        + '<h2 class="bstb-h2">' + escapeHtml(makeModel(l.make, l.model)) + ' vs. non-Bestest ' + seg.plural + '</h2>'
         + rows + '<details class="bstb-info"><summary aria-label="About this chart" title="About this chart">i</summary><div class="bstb-cap">' + cap + '</div></details>';
       return sec;
     }
@@ -1795,7 +1807,7 @@
       var hd = document.getElementById('bst-same-model-heading');
       if (same && hd && same.style.display !== 'none') {
         var srp = SEGMENT_TO_SLUG[l.segment];
-        hd.innerHTML = 'More Bestest-approved ' + escapeHtml(l.make + ' ' + plural(l.model))
+        hd.innerHTML = 'More Bestest-approved ' + escapeHtml(makeModel(l.make, plural(l.model)))
           + (srp && claim && claim.kind === 'model'
               ? ' <a class="bstb-all" href="' + escapeHtml(srp + '?model=' + encodeURIComponent(l.model)) + '">See all ' + claim.count + ' Bestest ' + escapeHtml(plural(l.model)) + ' &rsaquo;</a>' : '');
         [].forEach.call(same.querySelectorAll('.bst-sc-checks'), function (c) {
