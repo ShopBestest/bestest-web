@@ -1526,22 +1526,35 @@
       if (!h2 || !prose) return;
       sec.id = 'warranty';
       sec.classList.add('bstb-wr');
-      h2.insertAdjacentHTML('beforebegin', '<p class="bstb-wr-eye">' + WR_SHIELD + 'Factory warranty</p>');
-      var rows = t.rows.map(function (r) {
-        var until = r.until_sub
+      h2.insertAdjacentHTML('beforebegin', '<p class="bstb-wr-eye">' + WR_SHIELD + escapeHtml(t.eyebrow || 'Factory warranty') + '</p>');
+      var lastChain = null;
+      var rows = t.rows.map(function (r, i) {
+        /* a chain = one kind of coverage carried by two warranties in turn (original, then certified): no header,
+           a rail joins the rows and "Then" marks the handoff (12/2, Jason: say what it covers, nothing more) */
+        var next = t.rows[i + 1], inChain = !!r.chain, newChain = inChain && r.chain !== lastChain;
+        var endChain = inChain && !(next && next.chain === r.chain);
+        var then = inChain && !newChain ? '<em class="bstb-wr-then">Then</em>' : '';
+        lastChain = r.chain || null;
+        var until = r.post
+          ? '<b>' + escapeHtml(r.until) + '</b><span>' + escapeHtml(r.post) + '</span>'
+          : r.until_sub
           ? '<b class="bstb-wr-soft">' + escapeHtml(r.until) + '</b><span>' + escapeHtml(r.until_sub) + '</span>'
           : (r.pre ? '<em>' + escapeHtml(r.pre) + '</em>' : '') + '<b' + (r.pre ? '' : ' class="bstb-wr-soft"') + '>' + escapeHtml(r.until) + '</b>';
-        var left = r.left
-          ? '<em>About</em><b>' + Number(r.left).toLocaleString('en-US') + '</b>'
+        var left = r.left_text ? '<b>' + escapeHtml(r.left_text) + '</b>' + (r.left_sub ? '<span>' + escapeHtml(r.left_sub) + '</span>' : '')
+          : r.left
+          ? '<em>' + escapeHtml(r.left_pre || 'About') + '</em><b>' + Number(r.left).toLocaleString('en-US') + '</b>'
             + '<span class="bstb-wr-bar" aria-hidden="true"><i style="width:' + Math.max(4, Math.min(100, Math.round(100 * r.left / r.limit))) + '%"></i></span>'
           : '<b class="bstb-wr-soft">None</b>';
-        return '<tr><th scope="row"><b>' + escapeHtml(r.name) + '</b><span>' + escapeHtml(r.sub) + '</span></th>'
+        var cert = /certified/i.test(r.tag || '');
+        var tag = r.tag ? '<i class="bstb-wr-tag' + (cert ? ' bstb-wr-cert' : '') + '">' + escapeHtml(r.tag) + '</i>' : '';
+        var cls = inChain ? ' class="bstb-wr-seg' + (cert ? ' bstb-wr-seg-cert' : '') + (endChain ? ' bstb-wr-seg-end' : '') + '"' : '';
+        return '<tr' + cls + '><th scope="row">' + then + tag + '<b>' + escapeHtml(r.name) + '</b><span>' + escapeHtml(r.sub) + '</span></th>'
           + '<td data-l="Runs until">' + until + '</td><td data-l="Miles left">' + left + '</td></tr>';
       }).join('');
       prose.insertAdjacentHTML('beforebegin',
         '<table class="bstb-wr-t"><thead><tr><th>Coverage</th><th>Runs until</th><th>Miles left</th></tr></thead><tbody>' + rows + '</tbody></table>'
         + (t.notes ? '<p class="bstb-wr-notes">' + escapeHtml(t.notes) + '</p>' : '')
-        + '<p class="bstb-wr-cta"><a class="bstb-wr-btn bstb-open-lead" href="#check-availability">Confirm dates with the dealer &rarr;</a></p>');
+        + '<p class="bstb-wr-cta"><a class="bstb-wr-btn bstb-open-lead" href="#check-availability">' + escapeHtml(t.cta || 'Confirm dates with the dealer') + ' &rarr;</a></p>');
       prose.remove();
       [].forEach.call(sec.querySelectorAll('p:not([class])'), function (p) { p.className = 'bstb-wr-small'; });
       if (document.getElementById('bstb-wr-css')) return;
@@ -1567,11 +1580,23 @@
         + '.bstb-wr .bstb-wr-cta{margin:0 0 12px!important}'
         + '.bstb-wr a.bstb-wr-btn{display:inline-block;background:#1a6f4a;color:#fff!important;text-decoration:none!important;font:700 14.5px/1 Montserrat,sans-serif;padding:13px 18px;border-radius:10px}'
         + '.bstb-wr .bstb-wr-small{font:500 13.5px/1.5 Montserrat,sans-serif!important;color:#374151!important;margin:0 0 6px!important}'
+        + '.bstb-wr-t i.bstb-wr-tag{display:inline-block;font:700 10px/1 Montserrat,sans-serif;font-style:normal;letter-spacing:1px;text-transform:uppercase;color:#4b5563;border:1px solid #cfd5d1;border-radius:999px;padding:4px 7px 3px;margin:0 0 6px}'
+        + '.bstb-wr-t i.bstb-wr-tag.bstb-wr-cert{color:#fff;background:#1a6f4a;border-color:#1a6f4a}'
+        + '.bstb-wr-t tr.bstb-wr-seg th,.bstb-wr-t tr.bstb-wr-seg td{border-bottom:0;padding-top:8px;padding-bottom:8px}'
+        + '.bstb-wr-t tr.bstb-wr-seg th{padding-left:30px;position:relative}'
+        + '.bstb-wr-t tr.bstb-wr-seg th:before{content:"";position:absolute;left:16px;top:8px;bottom:8px;width:3px;border-radius:2px;background:#cfd5d1}'
+        + '.bstb-wr-t tr.bstb-wr-seg-cert th:before{background:#31b56b}'
+        + '.bstb-wr-t tr.bstb-wr-seg-end th,.bstb-wr-t tr.bstb-wr-seg-end td{border-bottom:1px solid #eef1ef;padding-bottom:14px}'
+        + '.bstb-wr-t tr.bstb-wr-seg-end:last-child th,.bstb-wr-t tr.bstb-wr-seg-end:last-child td{border-bottom:0}'
+        + '.bstb-wr-t tr.bstb-wr-seg th b{font-size:14.5px}'
+        + '.bstb-wr-t em.bstb-wr-then{display:block;font:700 11px/1 Montserrat,sans-serif;font-style:normal;letter-spacing:1px;text-transform:uppercase;color:#1a6f4a;margin:2px 0 6px}'
         + 'a.bstb-wr-chip{display:inline-flex;align-items:center;gap:7px;background:#eef6f1;border:1.5px solid #217b49;color:#155539!important;text-decoration:none!important;font:700 14px/1 Montserrat,sans-serif;padding:9px 13px;border-radius:999px;margin:2px 0 12px;width:max-content}'
         + '@media(max-width:560px){.bstb-card.bstb-wr{padding:16px 16px 14px!important}.bstb-wr h2.bstb-h2s{font-size:17.5px!important}'
         + '.bstb-wr-t thead{display:none}.bstb-wr-t tbody tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #eef1ef}'
         + '.bstb-wr-t tbody tr:last-child{border-bottom:0}.bstb-wr-t tbody th{width:auto;grid-column:1/-1;border-bottom:0!important;padding-bottom:4px}'
         + '.bstb-wr-t td{border-bottom:0!important;padding-top:6px}'
+        + '.bstb-wr-t tbody tr.bstb-wr-seg{border-bottom:0}.bstb-wr-t tbody tr.bstb-wr-seg-end{border-bottom:1px solid #eef1ef}.bstb-wr-t tbody tr.bstb-wr-seg-end:last-child{border-bottom:0}'
+        + '.bstb-wr-t tr.bstb-wr-seg td{padding-left:30px}.bstb-wr-t tr.bstb-wr-seg td+td{padding-left:14px}'
         + '.bstb-wr-t td:before{content:attr(data-l);display:block;font:700 10.5px/1.2 Montserrat,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#6b7280;margin-bottom:4px}'
         + '.bstb-wr-t td b{font-size:19px}.bstb-wr a.bstb-wr-btn{display:block;text-align:center}}';
       document.head.appendChild(css);
@@ -1583,15 +1608,32 @@
       var t = b && b.bestest && b.bestest.warranty;
       var miles = document.querySelector('.bstb-rail-miles');
       if (!t || !t.sure || !miles || !document.getElementById('warranty') || document.querySelector('.bstb-wr-chip')) return;
-      miles.insertAdjacentHTML('afterend', '<a class="bstb-wr-chip" href="#warranty">' + WR_SHIELD + 'Still under factory warranty &darr;</a>');
-      /* our own scroll: Webflow's anchor handler ignores scroll-margin, so the sticky car bar covered the heading */
-      miles.nextElementSibling.addEventListener('click', function (e) {
+      miles.insertAdjacentHTML('afterend', '<a class="bstb-wr-chip" href="#warranty">' + WR_SHIELD + '' + escapeHtml(t.chip || 'Still under factory warranty') + ' &darr;</a>');
+      wJump(miles.nextElementSibling);
+      wBand(t);
+    }
+
+    /* our own scroll: Webflow's anchor handler ignores scroll-margin, so the sticky car bar covered the heading */
+    function wJump(a) {
+      a.addEventListener('click', function (e) {
         var card = document.getElementById('warranty');
         if (!card) return;
         e.preventDefault();
         if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         window.scrollTo({ top: card.getBoundingClientRect().top + window.pageYOffset - 100, behavior: 'smooth' });
       }, true);
+    }
+
+    /* 12/2 (VDP_CERT_TABLE): with the certified card on the page, the facts box's certified band keeps the program's
+       name and its first line ("Honda's own certified program.") and points down to the card instead of repeating
+       the powertrain term. The served band keeps its full line for crawlers. */
+    function wBand(t) {
+      var span = document.querySelector('.bst-facts .bst-cpo span');
+      if (!t.eyebrow || !/certified/i.test(t.eyebrow) || !span || span.querySelector('a')) return;
+      var first = (span.textContent.match(/^[^.]*\./) || [''])[0];
+      span.innerHTML = (first ? escapeHtml(first) + ' ' : '') + '<a href="#warranty" style="color:#217b49;text-decoration:underline;text-underline-offset:2px">'
+        + 'See the ' + escapeHtml(t.eyebrow.toLowerCase()) + ' below &darr;</a>';
+      wJump(span.querySelector('a'));
     }
 
     /* 11/28: the reliability sentence (mock v8's "Reliability" row), served in .bst-vdp-body as the "reliability"
