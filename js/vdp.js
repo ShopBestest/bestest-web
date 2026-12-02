@@ -1493,12 +1493,96 @@
     /* 11/27: "This {year} {make} {model} {trim} is still under factory warranty" (mock v8). Served in .bst-vdp-body as
        the "warranty" section only where the pipeline is sure coverage remains; drawn as its own card after the listing
        copy. The check-availability link opens the lead form, as in the listing card. */
-    function mWarranty(nodes) {
+    function mWarranty(b, nodes) {
       if (!nodes || !nodes.length) return null;
       var sec = section('bstb-warranty', nodes);
       sec.querySelector('h2').className = 'bstb-h2s';
       [].forEach.call(sec.querySelectorAll('a[href="#check-availability"]'), function (a) { a.classList.add('bstb-open-lead'); });
+      var t = b && b.bestest && b.bestest.warranty;
+      if (t && t.rows && t.rows.length) wTable(sec, t);
       return sec;
+    }
+
+    /* 12/2 (Jason: "should some of that be in a table? ... pop a little more ... maybe even a button up top"; mock
+       staged/warranty-card-2026-12-02). Where the pipeline sends bestest.warranty (VDP_WARRANTY_TABLE=1), the card
+       takes the resale check's look: eyebrow, the served heading, a table (coverage + term | runs until | miles left,
+       a decorative miles-left bar), the notes sentence and a "Confirm dates with the dealer" button that opens the
+       lead form. The served paragraph says the same facts as sentences for crawlers; it is swapped for the table, and
+       the certified line after it stays as small print. */
+    var WR_SHIELD = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
+      + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+      + '<path d="m9 12 2 2 4-4"/></svg>';
+    function wTable(sec, t) {
+      var h2 = sec.querySelector('h2'), prose = sec.querySelector('p');
+      if (!h2 || !prose) return;
+      sec.id = 'warranty';
+      sec.classList.add('bstb-wr');
+      h2.insertAdjacentHTML('beforebegin', '<p class="bstb-wr-eye">' + WR_SHIELD + 'Factory warranty</p>');
+      var rows = t.rows.map(function (r) {
+        var until = r.until_sub
+          ? '<b class="bstb-wr-soft">' + escapeHtml(r.until) + '</b><span>' + escapeHtml(r.until_sub) + '</span>'
+          : (r.pre ? '<em>' + escapeHtml(r.pre) + '</em>' : '') + '<b' + (r.pre ? '' : ' class="bstb-wr-soft"') + '>' + escapeHtml(r.until) + '</b>';
+        var left = r.left
+          ? '<em>About</em><b>' + Number(r.left).toLocaleString('en-US') + '</b>'
+            + '<span class="bstb-wr-bar" aria-hidden="true"><i style="width:' + Math.max(4, Math.min(100, Math.round(100 * r.left / r.limit))) + '%"></i></span>'
+          : '<b class="bstb-wr-soft">None</b>';
+        return '<tr><th scope="row"><b>' + escapeHtml(r.name) + '</b><span>' + escapeHtml(r.sub) + '</span></th>'
+          + '<td data-l="Runs until">' + until + '</td><td data-l="Miles left">' + left + '</td></tr>';
+      }).join('');
+      prose.insertAdjacentHTML('beforebegin',
+        '<table class="bstb-wr-t"><thead><tr><th>Coverage</th><th>Runs until</th><th>Miles left</th></tr></thead><tbody>' + rows + '</tbody></table>'
+        + (t.notes ? '<p class="bstb-wr-notes">' + escapeHtml(t.notes) + '</p>' : '')
+        + '<p class="bstb-wr-cta"><a class="bstb-wr-btn bstb-open-lead" href="#check-availability">Confirm dates with the dealer &rarr;</a></p>');
+      prose.remove();
+      [].forEach.call(sec.querySelectorAll('p:not([class])'), function (p) { p.className = 'bstb-wr-small'; });
+      if (document.getElementById('bstb-wr-css')) return;
+      var css = document.createElement('style');
+      css.id = 'bstb-wr-css';
+      css.textContent = '.bstb-card.bstb-wr{background:#eef6f1!important;border:1.5px solid #217b49!important;border-radius:14px!important;padding:18px 22px 16px!important;box-shadow:none!important;scroll-margin-top:96px}'
+        + '.bstb-wr p{margin:0!important}'
+        + '.bstb-wr .bstb-wr-eye{display:flex;align-items:center;gap:7px;font:700 11px/1 Montserrat,sans-serif!important;letter-spacing:2px;text-transform:uppercase;color:#1a6f4a!important;margin:0 0 8px!important}'
+        + '.bstb-wr h2.bstb-h2s{font:800 19px/1.25 Montserrat,sans-serif!important;color:#0E1523!important;letter-spacing:-.2px;margin:0 0 14px!important}'
+        + '.bstb-wr-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #cfe3d7;border-radius:12px;overflow:hidden;font-family:Montserrat,sans-serif;margin:0 0 12px}'
+        + '.bstb-wr-t thead th{font:700 11px/1.2 Montserrat,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#4b5563;text-align:left;padding:10px 14px;background:#f6faf7;border-bottom:1px solid #e3e7e4}'
+        + '.bstb-wr-t tbody th{width:46%}'
+        + '.bstb-wr-t tbody th,.bstb-wr-t td{padding:13px 14px;vertical-align:top;text-align:left;border-bottom:1px solid #eef1ef}'
+        + '.bstb-wr-t tbody tr:last-child th,.bstb-wr-t tbody tr:last-child td{border-bottom:0}'
+        + '.bstb-wr-t tbody th b{display:block;font:800 15.5px/1.25 Montserrat,sans-serif;color:#0E1523}'
+        + '.bstb-wr-t th span,.bstb-wr-t td span{display:block;font:500 13px/1.4 Montserrat,sans-serif;color:#4b5563;margin-top:3px}'
+        + '.bstb-wr-t em{display:block;font:600 12.5px/1.2 Montserrat,sans-serif;font-style:normal;color:#1a6f4a;margin-bottom:2px}'
+        + '.bstb-wr-t td b{display:block;white-space:nowrap;font:800 22px/1.2 Montserrat,sans-serif;color:#155539;letter-spacing:-.3px}'
+        + '.bstb-wr-t td b.bstb-wr-soft{white-space:normal;font-size:15.5px;color:#0E1523;letter-spacing:0}'
+        + '.bstb-wr-t .bstb-wr-bar{display:block;height:6px;border-radius:3px;background:#e3e7e4;margin-top:8px;max-width:150px;overflow:hidden}'
+        + '.bstb-wr-t .bstb-wr-bar i{display:block;height:100%;background:#31b56b;border-radius:3px}'
+        + '.bstb-wr .bstb-wr-notes{font:500 14.5px/1.55 Montserrat,sans-serif!important;color:#0E1523!important;margin:0 0 12px!important}'
+        + '.bstb-wr .bstb-wr-cta{margin:0 0 12px!important}'
+        + '.bstb-wr a.bstb-wr-btn{display:inline-block;background:#1a6f4a;color:#fff!important;text-decoration:none!important;font:700 14.5px/1 Montserrat,sans-serif;padding:13px 18px;border-radius:10px}'
+        + '.bstb-wr .bstb-wr-small{font:500 13.5px/1.5 Montserrat,sans-serif!important;color:#374151!important;margin:0 0 6px!important}'
+        + 'a.bstb-wr-chip{display:inline-flex;align-items:center;gap:7px;background:#eef6f1;border:1.5px solid #217b49;color:#155539!important;text-decoration:none!important;font:700 14px/1 Montserrat,sans-serif;padding:9px 13px;border-radius:999px;margin:2px 0 12px;width:max-content}'
+        + '@media(max-width:560px){.bstb-card.bstb-wr{padding:16px 16px 14px!important}.bstb-wr h2.bstb-h2s{font-size:17.5px!important}'
+        + '.bstb-wr-t thead{display:none}.bstb-wr-t tbody tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #eef1ef}'
+        + '.bstb-wr-t tbody tr:last-child{border-bottom:0}.bstb-wr-t tbody th{width:auto;grid-column:1/-1;border-bottom:0!important;padding-bottom:4px}'
+        + '.bstb-wr-t td{border-bottom:0!important;padding-top:6px}'
+        + '.bstb-wr-t td:before{content:attr(data-l);display:block;font:700 10.5px/1.2 Montserrat,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#6b7280;margin-bottom:4px}'
+        + '.bstb-wr-t td b{font-size:19px}.bstb-wr a.bstb-wr-btn{display:block;text-align:center}}';
+      document.head.appendChild(css);
+    }
+
+    /* 12/2: the warranty chip under the miles line, only where the pipeline is sure coverage remains (the "is still
+       under factory warranty" heading, bestest.warranty.sure) and the table card is on the page to jump to. */
+    function wChip(b) {
+      var t = b && b.bestest && b.bestest.warranty;
+      var miles = document.querySelector('.bstb-rail-miles');
+      if (!t || !t.sure || !miles || !document.getElementById('warranty') || document.querySelector('.bstb-wr-chip')) return;
+      miles.insertAdjacentHTML('afterend', '<a class="bstb-wr-chip" href="#warranty">' + WR_SHIELD + 'Still under factory warranty &darr;</a>');
+      /* our own scroll: Webflow's anchor handler ignores scroll-margin, so the sticky car bar covered the heading */
+      miles.nextElementSibling.addEventListener('click', function (e) {
+        var card = document.getElementById('warranty');
+        if (!card) return;
+        e.preventDefault();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        window.scrollTo({ top: card.getBoundingClientRect().top + window.pageYOffset - 100, behavior: 'smooth' });
+      }, true);
     }
 
     /* 11/28: the reliability sentence (mock v8's "Reliability" row), served in .bst-vdp-body as the "reliability"
@@ -1891,7 +1975,7 @@
            {year} {make} {model}" and the questions; the warranty and take still go ahead of it (mock v8). */
         var feat = mFeatures(secs.features);
         if (feat) { var fa = firstH3 || qs; if (fa) col.insertBefore(feat.frag, fa); else col.appendChild(feat.frag); firstH3 = feat.h3; }
-        putBefore(mWarranty(secs.warranty), firstH3 || qs);
+        putBefore(mWarranty(b, secs.warranty), firstH3 || qs);
         putBefore(mTake(secs.says), firstH3 || qs);
         var bars = mBars(b);
         putBefore(mReliability(b, secs.reliability), qs);      // just ahead of the chart whose Reliability bar it explains
@@ -1903,7 +1987,7 @@
         var cut = mFunnel(b, secs.funnel);
         if (cut) col.appendChild(cut);
       } else if (about) {
-        [mListing(secs.listing), mWarranty(secs.warranty), mFeatures(secs.features, true), mTake(secs.says)].forEach(function (m) {
+        [mListing(secs.listing), mWarranty(b, secs.warranty), mFeatures(secs.features, true), mTake(secs.says)].forEach(function (m) {
           if (m) about.parentNode.insertBefore(m, about);
         });
         var bars = mBars(b);
@@ -1923,6 +2007,7 @@
       if (body && !body.querySelector('h2')) body.remove();
       slideCard(b);
       railB();
+      wChip(b);
       slimB(b, d);
       h1B(b);
       similarB(b);
