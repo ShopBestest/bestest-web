@@ -1111,13 +1111,20 @@
       var priceStr   = fmtPrice(d.price);
       var titleText  = [d.year, d.make, d.model, d.trim].filter(Boolean).join(' ');
       var vdpUrlSafe = escapeHtml(d.vdpUrl || '#');
-      // 88x64 thumb: ask Cloudinary for 2x instead of the 640px hero (it was competing with the LCP image)
-      var thumbUrl   = (d.heroImage || '').replace('/w_640,c_fill,', '/w_176,h_128,c_fill,');
+      // 88x64 thumb reuses the photo the hero already loaded (same URL, so the browser cache serves it and
+      // Cloudinary makes no extra size). The old w_176 thumb was ~12% of daily transformations (12/3), on the free
+      // plan's 25-credit cap. Until the hero has loaded the thumb waits for it, so it never competes with the LCP
+      // image; with no hero on the page it falls back to the 640px card photo Cloudinary already holds.
+      var heroEl     = document.querySelector('img[data-bst-hero]');
+      var heroReady  = heroEl && heroEl.complete && heroEl.currentSrc;
+      var thumbUrl   = heroReady ? heroEl.currentSrc : (heroEl ? '' : (d.heroImage || ''));
+      var thumbWait  = !!(heroEl && !heroReady);
 
       var bar = document.createElement('div');
       bar.id = 'bst-slim-bar';
       bar.innerHTML = [
-        (thumbUrl ? '<img src="' + escapeHtml(thumbUrl) + '" alt="" width="88" height="64" fetchpriority="low" decoding="async">' : ''),
+        (thumbUrl ? '<img src="' + escapeHtml(thumbUrl) + '" alt="" width="88" height="64" fetchpriority="low" decoding="async">'
+                  : thumbWait ? '<img alt="" width="88" height="64" decoding="async" hidden>' : ''),
         '<div class="bsb-text">',
           '<div class="bsb-title">' + escapeHtml(titleText) + '</div>',
           '<div class="bsb-meta">' + escapeHtml(d.dealerName) + ' · ' + escapeHtml(milesStr) + ' miles</div>',
@@ -1128,6 +1135,14 @@
         '</div>',
       ].join('');
       document.body.appendChild(bar);
+      if (thumbWait) {
+        var fillThumb = function () {
+          var im = bar.querySelector('img'), src = heroEl.currentSrc || d.heroImage || '';
+          if (im && src) { im.src = src; im.hidden = false; }
+        };
+        heroEl.addEventListener('load', fillThumb, { once: true });
+        heroEl.addEventListener('error', function () { setTimeout(fillThumb, 0); }, { once: true });
+      }
   
       var mainCta = document.getElementById('bst-main-cta-frame');
       if (!mainCta) return;
