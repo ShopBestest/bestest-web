@@ -266,7 +266,8 @@
     var f = dd.funnel, c = dd.claim, noun = '';
     var m = c && c.kind === 'model' && c.text && String(c.text).match(/best (used .+?) for sale in/);
     if (m) noun = m[1];
-    else if (dd.make && dd.model) noun = 'used ' + dd.make + ' ' + modelPlural(String(dd.model).trim());
+    // 12/4: the make once when the model carries it ("used Mazda3s", not "used Mazda Mazda3s"), as the pipeline does
+    else if (dd.make && dd.model) noun = 'used ' + (new RegExp('^' + String(dd.make).replace(/[^\w]/g, '\\$&') + '\\d', 'i').test(String(dd.model).trim()) ? '' : dd.make + ' ') + modelPlural(String(dd.model).trim());
     var n = f && Number(f.listed), t = f && Number(f.oc_total);
     if (noun && n > 0 && t > 0 && n <= t) {
       var only = n / t <= 1 / 3 ? 'Only ' : '';
