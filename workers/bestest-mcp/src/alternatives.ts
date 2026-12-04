@@ -160,7 +160,7 @@ export function findAlternatives(cars: Car[], models: AltModel[], p: AltParams):
     pool.push({ car: { ...car, distance_miles: d }, vs_median: vs, median, why: '' });
   }
   const caps: (number | null)[] =
-    p.max_price != null ? [p.max_price] : p.subject_price ? [p.subject_price + 2000, p.subject_price + 4000] : [null];
+    p.max_price != null ? [p.max_price, p.max_price + 2000] : p.subject_price ? [p.subject_price + 2000, p.subject_price + 4000] : [null];
   let picks: Alternative[] = [];
   let widened = false;
   let cap: number | null = null;

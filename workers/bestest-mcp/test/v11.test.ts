@@ -52,10 +52,10 @@ describe('inventory as-of time', () => {
       'Inventory as of Dec 3, 2026, 5:25 am PT. Listings refresh each morning from dealer inventory feeds.'
     );
   });
-  it('falls back to the newest first-seen date', () => {
+  it('gives no date without an upload time', () => {
     const r = inventoryAsOf(null, normalizeFeed(fixture));
-    expect(r.text).toMatch(/^Inventory as of Oct 26, 2026\./);
-    expect(r.iso).toBe('2026-10-26');
+    expect(r.text).toBe('Listings refresh each morning from dealer inventory feeds.');
+    expect(r.iso).toBeNull();
   });
   it('rides on every tool', async () => {
     for (const [name, args] of [

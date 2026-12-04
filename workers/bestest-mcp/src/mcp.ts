@@ -50,21 +50,17 @@ const PT_FORMAT = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric',
   minute: '2-digit'
 });
-const DAY_FORMAT = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 
-/**
- * "Inventory as of Dec 4, 2026, 7:25 am PT." from the upload time; without one, the newest first-seen date in the
- * inventory (the day of the latest refresh that found a new car), date only. ISO value for structured output.
- */
+/** "Inventory as of Dec 4, 2026, 7:25 am PT." from the feed's upload time; without one, no date. */
 export function inventoryAsOf(updated: string | null | undefined, cars: Car[]): { text: string; iso: string | null } {
   const tail = ' Listings refresh each morning from dealer inventory feeds.';
   if (updated && !Number.isNaN(Date.parse(updated))) {
     const t = PT_FORMAT.format(new Date(updated)).replace(' AM', ' am').replace(' PM', ' pm');
     return { text: `Inventory as of ${t} PT.${tail}`, iso: new Date(updated).toISOString() };
   }
-  const latest = cars.map((c) => c.firstSeen || '').filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d)).sort().pop();
-  if (!latest) return { text: tail.trim(), iso: null };
-  return { text: `Inventory as of ${DAY_FORMAT.format(new Date(latest.slice(0, 10) + 'T12:00:00Z'))}.${tail}`, iso: latest.slice(0, 10) };
+  // No upload time: say nothing about the date rather than guess one (first-seen dates lag the refresh).
+  void cars;
+  return { text: tail.trim(), iso: null };
 }
 
 /** Which assistant is calling, from its User-Agent, as a GA4 link tag (2026-11-30, Jason's go). */
