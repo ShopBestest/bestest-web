@@ -35,7 +35,7 @@ describe('HTTP surface', () => {
     const res = await workerFetch('https://mcp.test/');
     expect(res.status).toBe(200);
     const body: any = await res.json();
-    expect(body.tools).toEqual(['search_cars', 'get_car', 'list_segments']);
+    expect(body.tools).toEqual(['search_cars', 'get_car', 'compare_cars', 'find_alternatives', 'get_bestest_criteria', 'list_segments']);
     expect(body.mcp_endpoint).toBe('https://mcp.test/mcp');
     expect((await workerFetch('https://mcp.test/nope')).status).toBe(404);
   });
@@ -63,7 +63,7 @@ describe('MCP handshake', () => {
   it('reports server info and three read-only tools with titles and annotations', async () => {
     expect(client.getServerVersion()?.name).toBe('bestest');
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['get_car', 'list_segments', 'search_cars']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['compare_cars', 'find_alternatives', 'get_bestest_criteria', 'get_car', 'list_segments', 'search_cars']);
     for (const t of tools) {
       expect(t.title, t.name).toBeTruthy();
       expect(t.annotations?.readOnlyHint, t.name).toBe(true);
