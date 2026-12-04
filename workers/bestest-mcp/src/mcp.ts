@@ -4,8 +4,11 @@ import { CfWorkerJsonSchemaValidator } from '@modelcontextprotocol/sdk/validatio
 import { z } from 'zod';
 import { FeedError, type Curation, type CurationLoader, type CurationModel, type InventoryLoader } from './feed.js';
 import { haversineMiles, lookupZip, normalizeZip, type LatLng } from './geo.js';
+import { ALTERNATIVES_RULE, ALT_RADIUS_MILES, closestMatches, findAlternatives, type AltModel } from './alternatives.js';
+import { criteriaFacts, formatCriteria } from './criteria.js';
 import {
   AmbiguousError,
+  BODY_STYLES,
   DEFAULT_LIMIT,
   DEFAULT_RADIUS_MILES,
   MAX_LIMIT,
@@ -15,16 +18,18 @@ import {
   powertrainClass,
   powertrainLabel,
   listSegments,
+  resolveBody,
   resolveSegment,
   searchCars,
   uniqueSegments,
   type Car,
   type CarWithDistance,
+  type PowertrainFilter,
   type SearchResult,
   type SegmentSummary
 } from './inventory.js';
 
-export const SERVER_VERSION = '0.1.0';
+export const SERVER_VERSION = '1.1.0';
 
 export interface ServerOptions {
   loadInventory: InventoryLoader;
@@ -33,6 +38,29 @@ export interface ServerOptions {
   siteUrl: string;
   /** Optional query tag added to every Bestest link the tools return, e.g. "bst_src=claude_connector". */
   linkTag?: string;
+  /** Upload time of the inventory (feed Worker header), ISO; null or absent when unknown. */
+  inventoryAsOf?: () => string | null;
+}
+
+const PT_FORMAT = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Los_Angeles',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit'
+});
+
+/** "Inventory as of Dec 4, 2026, 7:25 am PT." from the feed's upload time; without one, no date. */
+export function inventoryAsOf(updated: string | null | undefined, cars: Car[]): { text: string; iso: string | null } {
+  const tail = ' Listings refresh each morning from dealer inventory feeds.';
+  if (updated && !Number.isNaN(Date.parse(updated))) {
+    const t = PT_FORMAT.format(new Date(updated)).replace(' AM', ' am').replace(' PM', ' pm');
+    return { text: `Inventory as of ${t} PT.${tail}`, iso: new Date(updated).toISOString() };
+  }
+  // No upload time: say nothing about the date rather than guess one (first-seen dates lag the refresh).
+  void cars;
+  return { text: tail.trim(), iso: null };
 }
 
 /** Which assistant is calling, from its User-Agent, as a GA4 link tag (2026-11-30, Jason's go). */
@@ -81,6 +109,8 @@ export function segmentUrl(siteUrl: string, segment: string): string | null {
 }
 
 const money = (n: number) => (n > 0 ? `$${n.toLocaleString('en-US')}` : 'Price on request');
+const rangeFmt = (c: Pick<Car, 'evRange' | 'powertrain'>) =>
+  c.evRange == null ? null : powertrainClass(c.powertrain) === 'plug-in hybrid' ? `EPA ${c.evRange} mi electric range` : `EPA ${c.evRange} mi range`;
 const milesFmt = (n: number) => `${n.toLocaleString('en-US')} mi`;
 const distFmt = (d: number | null) => (d == null ? null : d < 1.5 ? '1 mi away' : `${Math.round(d)} mi away`);
 
@@ -104,6 +134,10 @@ export function carToPublic(siteUrl: string, c: CarWithDistance | Car) {
     dealer_city: c.city,
     distance_miles: distance == null ? null : Math.round(distance * 10) / 10,
     certified_pre_owned: c.certified,
+    exterior_color: c.color,
+    paint_name: c.paint,
+    interior_color: c.interior,
+    epa_electric_range_miles: c.evRange,
     first_seen: c.firstSeen,
     url: vdpUrl(siteUrl, c),
     image_url: c.image || null // feed value verbatim; never a rebuilt Cloudinary URL
@@ -138,6 +172,10 @@ export function carLine(siteUrl: string, c: CarWithDistance | Car): string {
   const p = carToPublic(siteUrl, c);
   const bits = [money(p.price), milesFmt(p.miles)];
   if (p.powertrain) bits.push(p.powertrain);
+  const r = rangeFmt(c);
+  if (r) bits.push(r);
+  if (p.exterior_color) bits.push(p.paint_name || p.exterior_color);
+  if (p.certified_pre_owned) bits.push('Certified pre-owned');
   const where = [p.dealer, p.dealer_city].filter(Boolean).join(', ');
   const d = distFmt(p.distance_miles);
   return `- ${displayName(p.title, p.trim)} — ${bits.join(' · ')} — ${where}${d ? ` (${d})` : ''}\n  ${p.url}`;
@@ -164,8 +202,15 @@ function describeFilters(args: Record<string, unknown>, zipLabel: string | null)
   if (args.make) parts.push(String(args.make));
   if (args.model) parts.push(String(args.model));
   if (args.powertrain) parts.push(String(args.powertrain));
+  if (args.trim) parts.push(`${args.trim} trim`);
+  if (args.body) parts.push(String(args.body));
+  if (args.color) parts.push(String(args.color));
+  if (args.certified === true) parts.push('certified pre-owned');
+  if (args.certified === false) parts.push('not certified');
   if (args.min_year) parts.push(`${args.min_year}+`);
+  if (args.min_price) parts.push(`at least ${money(Number(args.min_price))}`);
   if (args.max_price) parts.push(`under ${money(Number(args.max_price))}`);
+  if (args.min_ev_range) parts.push(`EPA range ${args.min_ev_range}+ mi`);
   if (args.max_miles) parts.push(`under ${milesFmt(Number(args.max_miles))}`);
   if (zipLabel) parts.push(zipLabel);
   return parts.length ? parts.join(', ') : 'all screened cars';
@@ -197,8 +242,12 @@ export function formatCar(siteUrl: string, c: Car): string {
     `Miles: ${milesFmt(p.miles)}`,
     p.powertrain ? `Powertrain: ${p.powertrain}` : null,
     p.segment ? `Segment: ${p.segment}${p.body ? ` (${p.body})` : ''}` : null,
+    rangeFmt(c) ? `${rangeFmt(c)} (EPA estimate for this version)` : null,
+    p.exterior_color ? `Exterior: ${p.paint_name ? `${p.paint_name} (${p.exterior_color})` : p.exterior_color}` : null,
+    p.interior_color ? `Interior: ${p.interior_color}` : null,
     `Dealer: ${[p.dealer, p.dealer_city].filter(Boolean).join(', ')}`,
     p.certified_pre_owned ? 'Certified pre-owned: yes' : null,
+    p.first_seen ? `On Bestest since: ${p.first_seen}` : null,
     `Listing: ${p.url}`,
     p.image_url ? `Photo: ${p.image_url}` : null,
     screenNote(siteUrl)
@@ -294,6 +343,7 @@ export function formatVerdict(siteUrl: string, cur: Curation, hit: { row: Curati
 
 export function createMcpServer(opts: ServerOptions): McpServer {
   const { loadInventory, loadCuration, siteUrl, linkTag } = opts;
+  const asOfFn = opts.inventoryAsOf ?? loadInventory.asOf;
   const textResult = (text: string, structured?: Record<string, unknown>): ToolText =>
     tagLinks(baseTextResult(text, structured), siteUrl, linkTag);
   const server = new McpServer(
@@ -308,15 +358,22 @@ export function createMcpServer(opts: ServerOptions): McpServer {
       instructions:
         'Bestest is a curated used-car marketplace for Orange County, California. Every car in its inventory ' +
         'has already passed a screen: an approved model, year and trim, under 50,000 miles, sold by a ' +
-        'factory-authorized (franchised new-car) dealership of any brand. Use search_cars to find screened cars by segment, make, model, powertrain, ' +
-        'price, mileage, year and distance from a zip code; get_car for one listing; list_segments for an ' +
-        'overview of what qualifies right now. When a make/model search finds nothing, the result starts with ' +
-        "Bestest's verdict on that model (for example, not recommended, with Bestest's reason and a link)."
+        'factory-authorized (franchised new-car) dealership of any brand. Inventory refreshes each morning. ' +
+        'search_cars finds screened cars by segment, make, model, trim, body style, powertrain, color, certified status, ' +
+        'price, mileage, year, EPA electric range and distance from a zip code; get_car returns one listing; ' +
+        'compare_cars lines up two to four listings and works out the differences; find_alternatives applies ' +
+        "Bestest's published alternatives rule; get_bestest_criteria states what Bestest checks and what it does not know; " +
+        'list_segments gives an overview. When a make/model search finds nothing, the result starts with ' +
+        "Bestest's verdict on that model, and an empty search lists the closest matches with what each misses by."
     }
   );
 
   async function inventory(): Promise<Car[]> {
     return loadInventory();
+  }
+
+  function asOf(cars: Car[]) {
+    return inventoryAsOf(asOfFn ? asOfFn() : null, cars);
   }
 
   function handleError(e: unknown): ToolText {
@@ -325,6 +382,25 @@ export function createMcpServer(opts: ServerOptions): McpServer {
     throw e;
   }
 
+  function originFrom(zip: unknown): { origin: LatLng | null; error: string | null; zip: string | null } {
+    if (zip == null || String(zip).trim() === '') return { origin: null, error: null, zip: null };
+    const z = normalizeZip(zip as string | number);
+    if (!z) return { origin: null, error: `"${zip}" is not a 5-digit US zip code.`, zip: null };
+    const origin = lookupZip(z);
+    if (!origin) {
+      return {
+        origin: null,
+        zip: z,
+        error:
+          `Zip ${z} is outside the area Bestest can measure distance from (Orange County and nearby Southern California). ` +
+          'Search again without a zip, or use a nearby Orange County zip such as 92868 (Orange).'
+      };
+    }
+    return { origin, error: null, zip: z };
+  }
+
+  const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+
   server.registerTool(
     'search_cars',
     {
@@ -332,11 +408,14 @@ export function createMcpServer(opts: ServerOptions): McpServer {
       description:
         'Search Bestest\'s screened used-car inventory in Orange County, CA. Every result is a car that already ' +
         'passed Bestest\'s screen (approved model, year and trim; under 50K miles; franchised new-car dealership of any brand). ' +
-        'Filter by segment, make, model, powertrain, max price, max miles, min year, and distance from a zip code. ' +
-        'Returns title, price, miles, dealer and city, distance (when a zip is given), listing URL and photo URL. ' +
+        'Filter by segment, make, model, trim, body style, powertrain, exterior color, certified pre-owned, price range, max miles, ' +
+        'min year, minimum EPA electric range, and distance from a zip code. ' +
+        'Returns title, price, miles, colors, certified status, EPA range for EVs and plug-ins, dealer and city, distance (when a zip is given), ' +
+        'listing URL, photo URL and the time the inventory was last refreshed. ' +
+        'When nothing matches, the result lists up to three closest matches and what each misses by. ' +
         "When a make/model search finds no cars, the result leads with Bestest's verdict on that model (approved, not listed, or not recommended with Bestest's reason and a link), " +
         'so it also answers "is a used [model] a good buy?" for models Bestest does not list. ' +
-        `Segments: ${SEGMENT_NAMES}.`,
+        `Segments: ${SEGMENT_NAMES}. Body styles: ${BODY_STYLES.join(', ')}.`,
       inputSchema: {
         segment: z
           .string()
@@ -345,13 +424,29 @@ export function createMcpServer(opts: ServerOptions): McpServer {
           .describe('Segment name, e.g. "Compact SUV", "Minivan", "Hybrids", "Electric Vehicles", "Luxury Midsize SUV".'),
         make: z.string().max(40).optional().describe('Make, e.g. "Toyota", "Honda", "Lexus".'),
         model: z.string().max(60).optional().describe('Model, e.g. "RAV4", "CR-V", "Model 3". Prefix match.'),
+        trim: z.string().max(60).optional().describe('Trim words, e.g. "XLE", "Limited", "Long Range". Matches anywhere in the trim.'),
+        body: z.string().max(30).optional().describe(`Body style: ${BODY_STYLES.join(', ')} (also "truck", "van", "crossover").`),
         powertrain: z
           .enum(['gas', 'hybrid', 'plug-in hybrid', 'electric'])
           .optional()
           .describe('Powertrain class.'),
+        color: z
+          .string()
+          .max(60)
+          .optional()
+          .describe('Exterior color, e.g. "white", or several: "white, silver". Matches the base color or the paint name.'),
+        certified: z.boolean().optional().describe('true = certified pre-owned only; false = only cars that are not certified.'),
+        min_price: z.number().int().positive().optional().describe('Minimum price in USD.'),
         max_price: z.number().int().positive().optional().describe('Maximum price in USD.'),
         max_miles: z.number().int().positive().optional().describe('Maximum odometer miles.'),
         min_year: z.number().int().min(1990).max(2100).optional().describe('Earliest model year to include.'),
+        min_ev_range: z
+          .number()
+          .int()
+          .positive()
+          .max(1000)
+          .optional()
+          .describe('Minimum EPA electric range in miles (EVs: full charge; plug-in hybrids: electric miles). Cars with no EPA figure are left out.'),
         zip: z
           .union([z.string(), z.number().int()])
           .optional()
@@ -375,44 +470,44 @@ export function createMcpServer(opts: ServerOptions): McpServer {
           .describe(`Results to return, 1–${MAX_LIMIT}. Default ${DEFAULT_LIMIT}.`),
         offset: z.number().int().min(0).optional().describe('Skip this many results (for paging).')
       },
-      annotations: { title: 'Search screened used cars', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { title: 'Search screened used cars', ...READ_ONLY },
       _meta: {
         'openai/toolInvocation/invoking': 'Searching Bestest\'s screened inventory',
         'openai/toolInvocation/invoked': 'Searched Bestest\'s screened inventory'
       }
     },
     async (args) => {
-      let origin: LatLng | null = null;
-      let zipLabel: string | null = null;
-      if (args.zip != null && String(args.zip).trim() !== '') {
-        const zip = normalizeZip(args.zip);
-        if (!zip) return errorResult(`"${args.zip}" is not a 5-digit US zip code.`);
-        origin = lookupZip(zip);
-        if (!origin) {
-          return errorResult(
-            `Zip ${zip} is outside the area Bestest can measure distance from (Orange County and nearby Southern California). ` +
-              'Search again without a zip, or use a nearby Orange County zip such as 92868 (Orange).'
-          );
-        }
-        zipLabel = `within ${args.radius_miles ?? DEFAULT_RADIUS_MILES} mi of ${zip}`;
-      }
+      const o = originFrom(args.zip);
+      if (o.error) return errorResult(o.error);
+      const origin = o.origin;
+      const zipLabel = o.zip ? `within ${args.radius_miles ?? DEFAULT_RADIUS_MILES} mi of ${o.zip}` : null;
       if (args.sort === 'distance' && !origin) return errorResult('sort "distance" needs a zip code.');
+      if (args.body && !resolveBody(args.body)) {
+        return errorResult(`Unknown body style "${args.body}". Valid body styles: ${BODY_STYLES.join(', ')}.`);
+      }
       try {
         const cars = await inventory();
-        const result = searchCars(cars, {
+        const params = {
           segment: args.segment,
           make: args.make,
           model: args.model,
+          trim: args.trim,
+          body: args.body ? resolveBody(args.body) ?? undefined : undefined,
           powertrain: args.powertrain,
+          color: args.color,
+          certified: args.certified,
+          min_price: args.min_price,
           max_price: args.max_price,
           max_miles: args.max_miles,
           min_year: args.min_year,
+          min_range: args.min_ev_range,
           origin,
           radius_miles: args.radius_miles,
           sort: args.sort,
           limit: args.limit,
           offset: args.offset
-        });
+        };
+        const result = searchCars(cars, params);
         const filters = describeFilters(args as Record<string, unknown>, zipLabel);
         if (result.total === 0 && args.segment && !resolvesKnownSegment(args.segment, cars)) {
           return errorResult(`Unknown segment "${args.segment}". Valid segments: ${SEGMENT_NAMES}.`);
@@ -423,13 +518,28 @@ export function createMcpServer(opts: ServerOptions): McpServer {
           const hit = cur ? matchCuration(cur, args.make, args.model) : null;
           if (cur && hit) verdict = formatVerdict(siteUrl, cur, hit);
         }
-        const text = formatSearch(siteUrl, result, filters);
-        return textResult(verdict ? `${verdict.text}\n\n${text}` : text, {
+        const listed = !verdict || !['not_recommended', 'not_listed'].includes(verdict.status);
+        const closest = result.total === 0 && listed ? closestMatches(cars, params) : [];
+        const when = asOf(cars);
+        const parts = [verdict ? `${verdict.text}\n` : '', formatSearch(siteUrl, result, filters)];
+        if (closest.length) {
+          parts.push(
+            '',
+            `Closest matches (${closest.length}), each missing at least one filter:`,
+            ...closest.map((m) => `${carLine(siteUrl, m.car)}\n  Misses: ${m.misses.join('; ')}`)
+          );
+        }
+        parts.push(when.text);
+        return textResult(parts.filter((x, i) => !(i === 0 && x === '')).join('\n'), {
           ...(verdict ? { bestest_verdict: { status: verdict.status, url: verdict.url } } : {}),
           total: result.total,
           offset: result.offset,
           sort: result.sort,
           cars: result.cars.map((c) => carToPublic(siteUrl, c)),
+          ...(closest.length
+            ? { closest_matches: closest.map((m) => ({ car: carToPublic(siteUrl, m.car), misses: m.misses })) }
+            : {}),
+          inventory_as_of: when.iso,
           note: screenNote(siteUrl),
           site: siteUrl
         });
@@ -445,13 +555,14 @@ export function createMcpServer(opts: ServerOptions): McpServer {
       title: 'Get one screened car',
       description:
         'Get a single screened car from Bestest by its slug or id (from a search result), or by its listing URL. ' +
-        'Returns price, miles, powertrain, segment, dealer and city, listing URL and photo URL.',
+        'Returns price, miles, powertrain, EPA range for EVs and plug-ins, exterior and interior color, certified status, ' +
+        'segment, dealer and city, the date Bestest first listed it, listing URL and photo URL.',
       inputSchema: {
         slug: z.string().max(200).optional().describe('Listing slug, e.g. "2022-toyota-rav4-hybrid-xle-abc123", or the full listing URL.'),
         id: z.string().max(100).optional().describe('Listing id from search_cars.'),
         zip: z.union([z.string(), z.number().int()]).optional().describe('Optional 5-digit zip to include distance to the dealer.')
       },
-      annotations: { title: 'Get one screened car', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { title: 'Get one screened car', ...READ_ONLY },
       _meta: {
         'openai/toolInvocation/invoking': 'Looking up the listing on Bestest',
         'openai/toolInvocation/invoked': 'Looked up the listing on Bestest'
@@ -477,8 +588,215 @@ export function createMcpServer(opts: ServerOptions): McpServer {
           }
         }
         const pub = carToPublic(siteUrl, withDistance);
-        const text = formatCar(siteUrl, car) + (pub.distance_miles != null ? `\nDistance: ${distFmt(pub.distance_miles)}` : '');
-        return textResult(text, { car: pub, note: screenNote(siteUrl), site: siteUrl });
+        const when = asOf(cars);
+        const text =
+          formatCar(siteUrl, car) + (pub.distance_miles != null ? `\nDistance: ${distFmt(pub.distance_miles)}` : '') + `\n${when.text}`;
+        return textResult(text, { car: pub, inventory_as_of: when.iso, note: screenNote(siteUrl), site: siteUrl });
+      } catch (e) {
+        return handleError(e);
+      }
+    }
+  );
+
+  server.registerTool(
+    'compare_cars',
+    {
+      title: 'Compare screened cars',
+      description:
+        'Compare two to four screened Bestest listings side by side (by slug, id or listing URL). Returns each car\'s price, miles, ' +
+        'model year, powertrain, EPA range, colors, certified status, dealer and distance, then the differences worked out: ' +
+        'price and mileage gaps, newest and oldest, which are certified, closest dealer, and how long each has been on Bestest. ' +
+        'Listings that have sold or left the inventory are named as unavailable.',
+      inputSchema: {
+        cars: z
+          .array(z.string().max(200))
+          .min(2)
+          .max(4)
+          .describe('Two to four listing slugs, ids or listing URLs from search_cars.'),
+        zip: z.union([z.string(), z.number().int()]).optional().describe('Optional 5-digit zip to include distance to each dealer.')
+      },
+      annotations: { title: 'Compare screened cars', ...READ_ONLY },
+      _meta: {
+        'openai/toolInvocation/invoking': 'Comparing Bestest listings',
+        'openai/toolInvocation/invoked': 'Compared Bestest listings'
+      }
+    },
+    async (args) => {
+      const o = originFrom(args.zip);
+      if (o.error) return errorResult(o.error);
+      try {
+        const cars = await inventory();
+        const found: CarWithDistance[] = [];
+        const missing: string[] = [];
+        for (const key of args.cars) {
+          const c = findCar(cars, key);
+          if (!c) missing.push(key);
+          else if (!found.some((f) => f.id === c.id)) {
+            found.push({ ...c, distance_miles: o.origin && c.lat != null && c.lng != null ? haversineMiles(o.origin.lat, o.origin.lng, c.lat, c.lng) : null });
+          }
+        }
+        const when = asOf(cars);
+        if (found.length < 2) {
+          return errorResult(
+            `Need at least two current listings to compare; ${missing.length} of ${args.cars.length} were not found (they may have sold): ${missing.join(', ')}.`
+          );
+        }
+        const text = formatComparison(siteUrl, found, missing) + `\n${when.text}`;
+        return textResult(text, {
+          cars: found.map((c) => carToPublic(siteUrl, c)),
+          differences: comparisonFacts(found),
+          unavailable: missing,
+          inventory_as_of: when.iso,
+          note: screenNote(siteUrl),
+          site: siteUrl
+        });
+      } catch (e) {
+        return handleError(e);
+      }
+    }
+  );
+
+  server.registerTool(
+    'find_alternatives',
+    {
+      title: 'Find alternatives on Bestest',
+      description:
+        'Find up to three screened cars that are alternatives to a listing (slug, id or URL), a model (make and model, ' +
+        'including models Bestest does not list), or a segment, by Bestest\'s published alternatives rule: ' +
+        ALTERNATIVES_RULE +
+        ' Optional shopper limits (max price, max miles, powertrain, zip and radius) apply on top. Each pick says why it qualifies. ' +
+        "For a model Bestest does not list, the result starts with Bestest's verdict on it.",
+      inputSchema: {
+        car: z.string().max(200).optional().describe('A listing slug, id or listing URL to find alternatives to.'),
+        make: z.string().max(40).optional().describe('Make of the model to find alternatives to.'),
+        model: z.string().max(60).optional().describe('Model to find alternatives to, e.g. "RAV4 Hybrid", "Rogue".'),
+        segment: z.string().max(60).optional().describe('Segment, when no car or model is given, e.g. "Compact SUV".'),
+        powertrain: z.enum(['gas', 'hybrid', 'plug-in hybrid', 'electric']).optional().describe('Keep alternatives to this powertrain.'),
+        max_price: z.number().int().positive().optional().describe('Shopper\'s maximum price in USD; replaces the rule\'s price limit.'),
+        max_miles: z.number().int().positive().optional().describe('Maximum odometer miles.'),
+        zip: z.union([z.string(), z.number().int()]).optional().describe('5-digit Orange County zip; the rule keeps picks within 15 miles.'),
+        radius_miles: z.number().positive().max(500).optional().describe(`Radius around zip in miles. Default ${ALT_RADIUS_MILES}.`)
+      },
+      annotations: { title: 'Find alternatives on Bestest', ...READ_ONLY },
+      _meta: {
+        'openai/toolInvocation/invoking': 'Finding alternatives on Bestest',
+        'openai/toolInvocation/invoked': 'Found alternatives on Bestest'
+      }
+    },
+    async (args) => {
+      if (!args.car && !args.model && !args.segment) return errorResult('Pass a car, a model, or a segment.');
+      const o = originFrom(args.zip);
+      if (o.error) return errorResult(o.error);
+      if (!loadCuration) return errorResult('Bestest\'s model list is temporarily unavailable. Try again in a minute.');
+      try {
+        const [cars, cur] = await Promise.all([inventory(), loadCuration().catch(() => null)]);
+        if (!cur) return errorResult('Bestest\'s model list is temporarily unavailable. Try again in a minute.');
+        let segment: string | null = null;
+        let subjectPrice: number | null = null;
+        let subject = '';
+        let excludeId: string | undefined;
+        let verdict: ReturnType<typeof formatVerdict> | null = null;
+        let powertrain = args.powertrain;
+        if (args.car) {
+          const c = findCar(cars, args.car);
+          if (!c) return errorResult(`No screened car matches "${args.car}". It may have sold. Pass the make and model instead.`);
+          segment = c.segment;
+          subjectPrice = c.price || null;
+          subject = `the ${displayName(c.title, c.trim)} at ${money(c.price)}`;
+          excludeId = c.id;
+        } else if (args.model) {
+          const hit = matchCuration(cur, args.make, args.model);
+          const inStock = cars.find((c) => (!args.make || fold(c.make).startsWith(fold(args.make))) && fold(c.model) === fold(args.model!));
+          segment = hit?.row.segment ?? inStock?.segment ?? null;
+          if (!segment) return errorResult(`Bestest has no record of "${[args.make, args.model].filter(Boolean).join(' ')}". Pass a segment instead.`);
+          if (hit) {
+            const v = formatVerdict(siteUrl, cur, hit);
+            if (v.status !== 'approved') verdict = v;
+          }
+          subjectPrice = (hit?.row as AltModel | undefined)?.inventory?.price_median ?? null;
+          subject = `the ${hit ? `${hit.row.make} ${hit.variant ?? hit.row.model}` : args.model}`;
+          if (!powertrain) powertrain = powertrainFromName(args.model);
+        } else {
+          try {
+            segment = resolveSegment(args.segment!, uniqueSegments(cars));
+          } catch (e) {
+            return handleError(e);
+          }
+          if (!segment) return errorResult(`Unknown segment "${args.segment}". Valid segments: ${SEGMENT_NAMES}.`);
+          subject = `the ${segment} segment`;
+        }
+        if (segment === 'Fun Cars') {
+          return textResult(
+            `${verdict ? verdict.text + '\n\n' : ''}Bestest's alternatives rule never picks from Just for Fun, so there are no alternatives for ${subject}.\n${asOf(cars).text}`,
+            { picks: [], note: screenNote(siteUrl), site: siteUrl }
+          );
+        }
+        const res = findAlternatives(cars, cur.models as AltModel[], {
+          segment,
+          subject_price: subjectPrice,
+          exclude_id: excludeId,
+          max_price: args.max_price,
+          max_miles: args.max_miles,
+          powertrain,
+          origin: o.origin,
+          radius_miles: args.radius_miles
+        });
+        const when = asOf(cars);
+        const capWords = res.cap ? ` up to ${money(res.cap)}` : '';
+        const where = o.zip ? ` within ${args.radius_miles ?? ALT_RADIUS_MILES} mi of ${o.zip}` : '';
+        const head = res.picks.length
+          ? `Alternatives to ${subject}: ${res.picks.length} screened ${segment} car${res.picks.length === 1 ? '' : 's'}${capWords}${where}${
+              powertrain ? `, ${powertrain}` : ''
+            }${res.widened ? ' (price limit widened by $2,000 because fewer than three qualified)' : ''}.`
+          : `No screened ${segment} cars qualify as alternatives to ${subject}${capWords}${where}${powertrain ? `, ${powertrain}` : ''}. Raise the price limit, widen the radius or drop the powertrain to see more.`;
+        const lines = res.picks.map((a) => `${carLine(siteUrl, a.car)}\n  Why: ${a.why}`);
+        const text = [verdict ? verdict.text + '\n' : '', head, ...lines, `Rule: ${ALTERNATIVES_RULE}`, screenNote(siteUrl), when.text]
+          .filter(Boolean)
+          .join('\n');
+        return textResult(text, {
+          ...(verdict ? { bestest_verdict: { status: verdict.status, url: verdict.url } } : {}),
+          segment,
+          price_cap: res.cap,
+          widened: res.widened,
+          picks: res.picks.map((a) => ({ car: carToPublic(siteUrl, a.car), why: a.why, vs_model_median: a.vs_median })),
+          rule: ALTERNATIVES_RULE,
+          inventory_as_of: when.iso,
+          note: screenNote(siteUrl),
+          site: siteUrl
+        });
+      } catch (e) {
+        return handleError(e);
+      }
+    }
+  );
+
+  server.registerTool(
+    'get_bestest_criteria',
+    {
+      title: 'What Bestest checks',
+      description:
+        'State what Bestest checks on every car it lists (approved model, year, trim and powertrain; age; mileage; ' +
+        'factory-authorized dealer; certified status; daily refresh) and what it does not check or know (accident and title ' +
+        'history, owners, condition, open recalls on the specific car, final price, options, whether the car is still on the lot), ' +
+        'with live counts of cars, dealers and model years and links to the methodology and the full model list.',
+      inputSchema: {},
+      annotations: { title: 'What Bestest checks', ...READ_ONLY },
+      _meta: {
+        'openai/toolInvocation/invoking': 'Reading Bestest\'s screening rules',
+        'openai/toolInvocation/invoked': 'Read Bestest\'s screening rules'
+      }
+    },
+    async () => {
+      try {
+        const cars = await inventory();
+        const facts = criteriaFacts(cars);
+        const when = asOf(cars);
+        return textResult(formatCriteria(siteUrl, facts, when.text), {
+          ...facts,
+          inventory_as_of: when.iso,
+          methodology: `${siteUrl.replace(/\/$/, '')}/methodology`,
+          site: siteUrl
+        });
       } catch (e) {
         return handleError(e);
       }
@@ -494,7 +812,7 @@ export function createMcpServer(opts: ServerOptions): McpServer {
         'the price range and median, and the link to the segment page on shopbestest.com. Useful for seeing what is ' +
         'available right now or finding an exact segment name.',
       inputSchema: {},
-      annotations: { title: 'List segments in screened inventory', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { title: 'List segments in screened inventory', ...READ_ONLY },
       _meta: {
         'openai/toolInvocation/invoking': 'Reading Bestest\'s screened inventory',
         'openai/toolInvocation/invoked': 'Read Bestest\'s screened inventory'
@@ -504,9 +822,11 @@ export function createMcpServer(opts: ServerOptions): McpServer {
       try {
         const cars = await inventory();
         const segs = listSegments(cars);
-        return textResult(formatSegments(siteUrl, segs), {
+        const when = asOf(cars);
+        return textResult(`${formatSegments(siteUrl, segs)}\n${when.text}`, {
           total_cars: cars.length,
           segments: segs.map((s) => ({ ...s, url: segmentUrl(siteUrl, s.segment) })),
+          inventory_as_of: when.iso,
           note: screenNote(siteUrl),
           site: siteUrl
         });
@@ -517,6 +837,78 @@ export function createMcpServer(opts: ServerOptions): McpServer {
   );
 
   return server;
+}
+
+/** "RAV4 Hybrid" -> hybrid, "Tucson Plug-in Hybrid" -> plug-in hybrid, "Ioniq Electric" -> electric. */
+export function powertrainFromName(model: string): PowertrainFilter | undefined {
+  const q = fold(model);
+  if (q.endsWith('pluginhybrid') || q.endsWith('phev') || q.endsWith('prime')) return 'plug-in hybrid';
+  if (q.endsWith('hybrid')) return 'hybrid';
+  if (q.endsWith('electric')) return 'electric';
+  return undefined;
+}
+
+export interface ComparisonFacts {
+  cheapest: string;
+  price_gap: number;
+  fewest_miles: string;
+  miles_gap: number;
+  newest_year: number;
+  oldest_year: number;
+  certified: string[];
+  closest: string | null;
+  longest_on_bestest: string | null;
+}
+
+function label(c: Car, i: number): string {
+  return `Car ${i + 1}`;
+}
+
+export function comparisonFacts(cars: CarWithDistance[]): ComparisonFacts {
+  const idx = (c: Car) => cars.indexOf(c as CarWithDistance);
+  const by = <T,>(f: (c: CarWithDistance) => T, cmp: (a: T, b: T) => number) => [...cars].sort((a, b) => cmp(f(a), f(b)))[0];
+  const priced = cars.filter((c) => c.price > 0);
+  const cheap = priced.length ? by((c) => c.price, (a, b) => a - b) : cars[0];
+  const prices = priced.map((c) => c.price);
+  const miles = cars.map((c) => c.miles);
+  const few = by((c) => c.miles, (a, b) => a - b);
+  const withD = cars.filter((c) => c.distance_miles != null);
+  const close = withD.length ? [...withD].sort((a, b) => a.distance_miles! - b.distance_miles!)[0] : null;
+  const seen = cars.filter((c) => c.firstSeen);
+  const longest = seen.length ? [...seen].sort((a, b) => (a.firstSeen! < b.firstSeen! ? -1 : 1))[0] : null;
+  return {
+    cheapest: label(cheap, idx(cheap)),
+    price_gap: prices.length > 1 ? Math.max(...prices) - Math.min(...prices) : 0,
+    fewest_miles: label(few, idx(few)),
+    miles_gap: Math.max(...miles) - Math.min(...miles),
+    newest_year: Math.max(...cars.map((c) => c.year)),
+    oldest_year: Math.min(...cars.map((c) => c.year)),
+    certified: cars.filter((c) => c.certified).map((c) => label(c, idx(c))),
+    closest: close ? label(close, idx(close)) : null,
+    longest_on_bestest: longest ? label(longest, idx(longest)) : null
+  };
+}
+
+export function formatComparison(siteUrl: string, cars: CarWithDistance[], missing: string[]): string {
+  const f = comparisonFacts(cars);
+  const lines = [`Comparing ${cars.length} Bestest listings:`];
+  cars.forEach((c, i) => {
+    lines.push(`Car ${i + 1}: ${carLine(siteUrl, c).replace(/^- /, '')}${c.firstSeen ? `\n  On Bestest since ${c.firstSeen}` : ''}`);
+  });
+  const diffs = [
+    `Price: ${f.cheapest} is the lowest; the spread is ${money(f.price_gap)}.`,
+    `Miles: ${f.fewest_miles} has the fewest; the spread is ${f.miles_gap.toLocaleString('en-US')} miles.`,
+    f.newest_year === f.oldest_year ? `Model year: all ${f.newest_year}.` : `Model years: ${f.oldest_year} to ${f.newest_year}.`,
+    f.certified.length
+      ? `Certified pre-owned: ${f.certified.length === cars.length ? 'all of them' : f.certified.join(', ')}.`
+      : 'Certified pre-owned: none.',
+    f.closest ? `Closest dealer: ${f.closest}.` : null,
+    f.longest_on_bestest ? `Longest on Bestest: ${f.longest_on_bestest}.` : null
+  ].filter(Boolean) as string[];
+  lines.push('Differences:', ...diffs.map((d) => `- ${d}`));
+  if (missing.length) lines.push(`Not found (may have sold): ${missing.join(', ')}.`);
+  lines.push(screenNote(siteUrl));
+  return lines.join('\n');
 }
 
 function resolvesKnownSegment(input: string, cars: Car[]): boolean {
