@@ -1,5 +1,5 @@
 // What Bestest checks on every listed car, and what it does not know. Wording follows
-// shopbestest.com/methodology and the curation list's own disclaimer (2026-12-03 draft for Jason's approval).
+// shopbestest.com/methodology and the curation list's own disclaimer (approved by Jason 2026-12-03; change only with his go).
 // Live numbers (cars, dealers, model years) come from the inventory at call time.
 import type { Car } from './inventory.js';
 
