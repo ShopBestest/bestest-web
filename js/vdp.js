@@ -1608,7 +1608,7 @@
         + '.bstb-wr-t tr.bstb-wr-seg-end:last-child th,.bstb-wr-t tr.bstb-wr-seg-end:last-child td{border-bottom:0}'
         + '.bstb-wr-t tr.bstb-wr-seg th b{font-size:14.5px}'
         + '.bstb-wr-t em.bstb-wr-then{display:block;font:700 11px/1 Montserrat,sans-serif;font-style:normal;letter-spacing:1px;text-transform:uppercase;color:#1a6f4a;margin:2px 0 6px}'
-        + 'a.bstb-wr-chip{display:inline-flex;align-items:center;gap:7px;background:#eef6f1;border:1.5px solid #217b49;color:#155539!important;text-decoration:none!important;font:700 14px/1 Montserrat,sans-serif;padding:9px 13px;border-radius:999px;margin:2px 0 12px;width:max-content}'
+        
         + '@media(max-width:560px){.bstb-card.bstb-wr{padding:16px 16px 14px!important}.bstb-wr h2.bstb-h2s{font-size:17.5px!important}'
         + '.bstb-wr-t thead{display:none}.bstb-wr-t tbody tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #eef1ef}'
         + '.bstb-wr-t tbody tr:last-child{border-bottom:0}.bstb-wr-t tbody th{width:auto;grid-column:1/-1;border-bottom:0!important;padding-bottom:4px}'
@@ -1625,9 +1625,36 @@
     function wChip(b) {
       var t = b && b.bestest && b.bestest.warranty;
       var miles = document.querySelector('.bstb-rail-miles');
-      if (!t || !t.sure || !miles || !document.getElementById('warranty') || document.querySelector('.bstb-wr-chip')) return;
-      miles.insertAdjacentHTML('afterend', '<a class="bstb-wr-chip" href="#warranty">' + WR_SHIELD + '' + escapeHtml(t.chip || 'Still under factory warranty') + ' &darr;</a>');
-      wJump(miles.nextElementSibling);
+      if (!t || !t.sure || !miles || !document.getElementById('warranty') || document.querySelector('.bstb-wr-strip')) return;
+      /* 12/4 (Jason picked mock B over the pill: "inelegant, and the city/distance item is misplaced"): a soft full-width
+         strip that gives the answer (the longest-running coverage, its end and the miles left) without a click. It sits
+         under the location line, which now has its own line under the miles. */
+      var best = null;
+      (t.rows || []).forEach(function (r) {
+        if (r.until && r.pre && r.left && (!best || r.left > best.left)) best = r;
+      });
+      var sub = best ? best.name + ' to ' + best.pre.toLowerCase() + ' ' + best.until + ' or about '
+        + Number(best.left).toLocaleString('en-US') + ' more miles' : '';
+      if (!document.getElementById('bstb-wr-strip-css')) {
+        var st = document.createElement('style');
+        st.id = 'bstb-wr-strip-css';
+        st.textContent = 'a.bstb-wr-strip{display:flex;align-items:center;gap:12px;background:#eef6f1;border-radius:10px;padding:11px 14px;margin:4px 0 14px;text-decoration:none!important;color:#0E1523!important}'
+          + 'a.bstb-wr-strip:hover{background:#e3f0e8}'
+          + '.bstb-wr-strip .bstb-wr-ic{width:34px;height:34px;flex:none;border-radius:50%;background:#217b49;color:#fff;display:grid;place-items:center}'
+          + '.bstb-wr-strip .bstb-wr-ic svg{width:18px;height:18px}'
+          + '.bstb-wr-strip b{display:block;font:800 14.5px/1.25 Montserrat,sans-serif}'
+          + '.bstb-wr-strip span.bstb-wr-s{display:block;font:500 13px/1.35 Montserrat,sans-serif;color:#4b5563;margin-top:2px}'
+          + '.bstb-wr-strip i{margin-left:auto;padding-left:8px;font:700 13px/1 Montserrat,sans-serif;font-style:normal;color:#155539;white-space:nowrap}'
+          + 'body.bstb .bstb-rail-loc{display:flex!important;align-items:center;gap:4px;margin:0 0 10px!important}'
+          + '@media(max-width:480px){.bstb-wr-strip i{display:none}}';      /* phones: the whole strip is the link */
+        document.head.appendChild(st);
+      }
+      var loc = document.querySelector('.bstb-rail-loc');
+      var anchor = loc && loc.previousElementSibling === miles ? loc : miles;
+      anchor.insertAdjacentHTML('afterend', '<a class="bstb-wr-strip" href="#warranty"><span class="bstb-wr-ic">' + WR_SHIELD + '</span>'
+        + '<span><b>' + escapeHtml(t.chip || 'Still under factory warranty') + '</b>'
+        + (sub ? '<span class="bstb-wr-s">' + escapeHtml(sub) + '</span>' : '') + '</span><i>Details &darr;</i></a>');
+      wJump(anchor.nextElementSibling);
       wBand(t);
     }
 
@@ -1939,7 +1966,24 @@
          a likely-sold page already says so in its own notice. Styled inline: the VDP stylesheet is pasted into
          the Webflow template head, so a css/vdp.css change would not reach the page with a pin bump. */
       var cta = document.getElementById('bst-main-cta');
-      if (cta && !document.querySelector('#bst-main-cta-frame .bstb-cta-note')) cta.insertAdjacentHTML('afterend', '<div class="bstb-cta-note" style="font:500 13.5px/1.45 \'Montserrat\',sans-serif;color:#374151;text-align:center;text-wrap:balance;margin:8px 4px 10px">Dealer listings can stay live a day or two after a car sells. A quick check keeps a sold car off your shortlist.</div>');
+      /* 12/4 (Jason picked mock option 1, "dial back 'goes straight to dealer', which isn't really true"): a taller
+         button with depth and three short facts under it in place of the paragraph. Each fact is true of the form:
+         nothing to pay, no account, and only first name, last name and email are required (phone is optional).
+         Same class, so renderUnconfirmed still removes it on a likely-sold page. */
+      if (!document.getElementById('bstb-cta-css')) {
+        var cs = document.createElement('style');
+        cs.id = 'bstb-cta-css';
+        cs.textContent = '#bst-main-cta-frame{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}'
+          + '#bst-main-cta.bcf-button{display:flex!important;align-items:center;justify-content:center;gap:10px;background:#217b49!important;color:#fff!important;'
+          + 'font:800 19px/1 Montserrat,sans-serif!important;padding:20px!important;border-radius:12px!important;box-shadow:0 6px 16px rgba(33,123,73,.28)!important;'
+          + 'transition:transform .12s ease,box-shadow .12s ease}'
+          + '#bst-main-cta.bcf-button:hover{transform:translateY(-1px);box-shadow:0 9px 20px rgba(33,123,73,.34)!important;background:#1d6e41!important}'
+          + '.bstb-cta-note.bstb-cta-facts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin:11px 0 4px;font:600 13px/1.3 Montserrat,sans-serif;color:#155539}'
+          + '.bstb-cta-facts span{display:inline-flex;align-items:center;gap:5px}';
+        document.head.appendChild(cs);
+      }
+      if (cta && !document.querySelector('#bst-main-cta-frame .bstb-cta-note')) cta.insertAdjacentHTML('afterend', '<div class="bstb-cta-note bstb-cta-facts">'
+        + '<span>&#10003; Free</span><span>&#10003; No account needed</span><span>&#10003; Just your name and email</span></div>');
     }
 
     function slimB(b, d) {
