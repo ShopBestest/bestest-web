@@ -1559,6 +1559,9 @@
           : r.left
           ? '<em>' + escapeHtml(r.left_pre || 'About') + '</em><b>' + Number(r.left).toLocaleString('en-US') + '</b>'
             + '<span class="bstb-wr-bar" aria-hidden="true"><i style="width:' + Math.max(4, Math.min(100, Math.round(100 * r.left / r.limit))) + '%"></i></span>'
+            /* 12/4 (Jason: "shouldn't the little bar be 25/60th?"): the bar is what's left, like a fuel gauge, so it
+               says out of what */
+            + (r.limit ? '<span>of ' + Number(r.limit).toLocaleString('en-US') + '</span>' : '')
           : '<b class="bstb-wr-soft">None</b>';
         var cert = /certified/i.test(r.tag || '');
         var tag = r.tag ? '<i class="bstb-wr-tag' + (cert ? ' bstb-wr-cert' : '') + '">' + escapeHtml(r.tag) + '</i>' : '';
@@ -1850,9 +1853,11 @@
       var rows = ranks.map(function (r) {
         var me = (r.of - r.rank + 1) / r.of * 100, rej = (r.of - r.rejected_avg + 1) / r.of * 100;
         return '<div class="bstb-row" role="img" aria-label="' + escapeHtml(r.label + ': ' + ordinal(r.rank) + ' of ' + r.of + '; the models not on Bestest average ' + ordinal(r.rejected_avg)) + '">'
-          + '<div class="bstb-lbl">' + escapeHtml(r.label) + '</div>'
+          /* 12/4 (Jason): beside the resale check the resale bar is labelled with its dollar figure ("+$1,200 extra
+             back when you sell", pipeline r.display); the gray bar carries no words, so its end is the comparison */
+          + '<div class="bstb-lbl">' + escapeHtml(r.display || r.label) + '</div>'
           + '<div class="bstb-hb bstb-me" style="width:' + me.toFixed(1) + '%">' + escapeHtml(name(r.scope)) + '</div>'
-          + '<div class="bstb-hb bstb-rej" style="width:' + rej.toFixed(1) + '%">Non-Bestest average</div></div>';
+          + '<div class="bstb-hb bstb-rej" style="width:' + rej.toFixed(1) + '%"></div></div>';
       }).join('');
       var has = function (lbl) { return ranks.some(function (r) { return r.label === lbl; }); };
       var every = hasVariant ? ' (every ' + l.model + ')' : '';
@@ -1874,8 +1879,15 @@
       sec.innerHTML = '<style>.bstb-why{position:relative}.bstb-why .bstb-h2{padding-right:34px}'
         + '.bstb-info summary{position:absolute;top:18px;right:18px;cursor:pointer;list-style:none;width:22px;height:22px;box-sizing:border-box;border:1.5px solid #6b7280;border-radius:50%;'
         + 'font:italic 700 13px/19px Georgia,serif;text-align:center;color:#6b7280}.bstb-info summary::-webkit-details-marker{display:none}'
-        + '.bstb-info[open] summary{background:#155539;border-color:#155539;color:#fff}</style>'
+        + '.bstb-info[open] summary{background:#155539;border-color:#155539;color:#fff}'
+        /* 12/4 (Jason: the "Non-Bestest average" text after the gray bar "obscures the bar delta"): one key under the
+           title names the gray bars, and every bar ends clean */
+        + '.bstb-why .bstb-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:-4px 0 18px!important;padding-bottom:14px!important;border-bottom:1px solid #eef1ef;font:600 13px/1.3 Montserrat,sans-serif;color:#4b5563}'
+        + '.bstb-why .bstb-key span{display:inline-flex;align-items:center;gap:7px}'
+        + '.bstb-why .bstb-key i{width:14px;height:14px;border-radius:3px;display:inline-block}</style>'
         + '<h2 class="bstb-h2">' + escapeHtml(makeModel(l.make, l.model)) + ' vs. non-Bestest ' + seg.plural + '</h2>'
+        + '<p class="bstb-key"><span><i style="background:#217b49"></i>' + escapeHtml(hasVariant ? l.variant_model : makeModel(l.make, l.model)) + '</span>'
+        + '<span><i style="background:#9aa3a0"></i>Non-Bestest average</span></p>'
         + rows + '<details class="bstb-info"><summary aria-label="About this chart" title="About this chart">i</summary><div class="bstb-cap">' + cap + '</div></details>';
       return sec;
     }
