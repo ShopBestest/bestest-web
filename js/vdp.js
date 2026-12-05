@@ -1828,6 +1828,16 @@
       return sec;
     }
 
+    /* 12/5: per-model notice (head gasket warranty extension, pipeline model_notices.json). Served in .bst-vdp-body as the
+       "notice" section: an h2 and plain paragraphs. Drawn as the last card on the page, after the made-the-cut card
+       (Jason: toward the bottom). */
+    function mNotice(nodes) {
+      if (!nodes || !nodes.length || !nodes[0].textContent) return null;
+      var sec = section('bstb-notice', nodes);
+      sec.querySelector('h2').className = 'bstb-h2s';
+      return sec;
+    }
+
     function mFunnel(b, nodes) {
       var f = b.bestest.funnel, l = b.listing;
       if (!f || !f.oc_total || !nodes || !nodes.length) return null;
@@ -2111,6 +2121,8 @@
            cars, after the chart (and here after the questions), not ahead of them. */
         var cut = mFunnel(b, secs.funnel);
         if (cut) col.appendChild(cut);
+        var nt = mNotice(secs.notice);
+        if (nt) col.appendChild(nt);
       } else if (about) {
         [mListing(secs.listing), mWarranty(b, secs.warranty), mFeatures(secs.features, true), mTake(secs.says)].forEach(function (m) {
           if (m) about.parentNode.insertBefore(m, about);
@@ -2125,6 +2137,8 @@
         if (rs) (aw || bars || rel || about).insertAdjacentElement('afterend', rs);
         var cut = mFunnel(b, secs.funnel);
         if (cut) (rs || aw || bars || rel || about).insertAdjacentElement('afterend', cut);
+        var nt = mNotice(secs.notice);
+        if (nt) (cut || rs || aw || bars || rel || about).insertAdjacentElement('afterend', nt);
         // the generic three-bullet card (no bespoke trim/model text) repeats the funnel, so it goes
         if (about.querySelector('.bst-about-bullets') && secs.funnel) about.style.display = 'none';
       }
