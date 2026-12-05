@@ -106,9 +106,13 @@ export function carToPublic(siteUrl: string, c: CarWithDistance | Car) {
     certified_pre_owned: c.certified,
     first_seen: c.firstSeen,
     url: vdpUrl(siteUrl, c),
-    image_url: c.image || null // feed value verbatim; never a rebuilt Cloudinary URL
+    image_url: c.image && !PLACEHOLDER_IMG.test(c.image) ? c.image : null // feed value verbatim; never a rebuilt Cloudinary URL
   };
 }
+
+// A stand-in image is not a photo of the car (12/5): our "Awaiting dealer photos" card, the older "Picture this"
+// image, and dealer "coming soon" images send no photo, so an assistant never shows one as the car.
+export const PLACEHOLDER_IMG = /placeholder|picture(?:%20|\s)this|69cd4f0a44ad3dd91397ce5b|notfound|coming[-_]?soon|photo[-_]unavailable/i;
 
 /**
  * Title plus trim without repeating words: feed titles can already end with the start of

@@ -177,12 +177,42 @@
     slot.appendChild(back);
   })();
 
+  /* === no dealer photos (12/5) ===
+     The hero is the "Awaiting dealer photos" card (Airtable hero_image_url_with_fallback + hero_srcset point at
+     img/placeholder/ when photo_links is empty). The card is not a photo of the car, so: alt says so, the slider's
+     arrows go (one slide), and the Car/Product JSON-LD drops `image` (Google: structured-data images must depict the
+     item; the template embed binds hero-image-url and no CMS field is free at the 60-field cap, same as the Offer
+     availability patch). Googlebot renders JS; the served listing box also says "Dealer photos not yet posted". */
+  var PLACEHOLDER_IMG_RE = /placeholder|picture(?:%20|\s)this|69cd4f0a44ad3dd91397ce5b/i;
+  function noDealerPhotos(sliderMask) {
+    var hero = sliderMask.querySelector('img[data-bst-hero]');
+    if (!hero || !PLACEHOLDER_IMG_RE.test(hero.getAttribute('src') || '')) return;
+    var h1 = document.querySelector('h1');
+    var name = h1 ? h1.textContent.replace(/\s+/g, ' ').trim().replace(/^Certified /, '') : '';
+    hero.alt = 'Dealer photos not yet posted' + (name ? ' for this ' + name : '');
+    var slider = sliderMask.closest('.w-slider');
+    if (slider) [].forEach.call(slider.querySelectorAll('.w-slider-arrow-left, .w-slider-arrow-right'), function (a) { a.style.display = 'none'; });
+    [].forEach.call(document.querySelectorAll('script[type="application/ld+json"]'), function (sc) {
+      if (!PLACEHOLDER_IMG_RE.test(sc.textContent)) return;
+      var data;
+      try { data = JSON.parse(sc.textContent); } catch (e) { return; }
+      var changed = false;
+      (function strip(n) {
+        if (Array.isArray(n)) { n.forEach(strip); return; }
+        if (!n || typeof n !== 'object') return;
+        if (typeof n.image === 'string' && PLACEHOLDER_IMG_RE.test(n.image)) { delete n.image; changed = true; }
+        Object.keys(n).forEach(function (k) { if (n[k] && typeof n[k] === 'object') strip(n[k]); });
+      })(data);
+      if (changed) sc.textContent = JSON.stringify(data);
+    });
+  }
+
   /* === photo slider === */
   onReady(function() {
     var sliderMask = document.querySelector('.slider-3 .w-slider-mask');
     if (!sliderMask) return;
     var urls = getPhotos();
-    if (!urls.length) return;
+    if (!urls.length) { noDealerPhotos(sliderMask); return; }
     // Phase 4: the template server-renders slide 1 (img[data-bst-hero], srcset from hero-srcset) so
     // the LCP photo is in the HTML. Keep it when it shows photos[0]; build slides 2..n after it.
     var hero = sliderMask.querySelector('img[data-bst-hero]');
