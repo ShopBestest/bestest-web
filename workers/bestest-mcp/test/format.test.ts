@@ -52,3 +52,16 @@ describe('tagLinks', () => {
     expect(linkTagFor(null)).toBe('bst_src=mcp_connector');
   });
 });
+
+describe('stand-in images (12/5)', () => {
+  it('sends no photo when the feed image is a placeholder, and keeps real photos', async () => {
+    const { carToPublic } = await import('../src/mcp.js');
+    const base = cars[0];
+    const card = 'https://cdn.jsdelivr.net/gh/ShopBestest/bestest-web@abc1234/img/placeholder/bestest-placeholder-awaiting-dealer-photos.png';
+    const old = 'https://cdn.prod.website-files.com/69b859ffef6f024daf9962a7/69cd4f0a44ad3dd91397ce5b_Picture%20this....png';
+    const dealer = 'https://www.sterlingbmw.com/wp-content/plugins/inventory/images/notfound.jpg';
+    for (const image of [card, old, dealer]) expect(carToPublic(SITE, { ...base, image }).image_url).toBeNull();
+    const real = 'https://res.cloudinary.com/dkhd5molz/image/fetch/w_640,c_fill,f_webp,q_auto/https://pictures.dealer.com/a/b/x.jpg';
+    expect(carToPublic(SITE, { ...base, image: real }).image_url).toBe(real);
+  });
+});
