@@ -166,7 +166,7 @@ afterAll(async () => {
 describe('live feed: tools and wording guardrails', () => {
   it('every tool is read-only', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['get_car', 'list_segments', 'search_cars']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['compare_cars', 'find_alternatives', 'get_bestest_criteria', 'get_car', 'list_segments', 'search_cars']);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
   });
   it('responses use screened/qualify wording, shopper powertrain labels, and no scarcity talk', async () => {

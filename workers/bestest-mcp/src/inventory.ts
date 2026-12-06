@@ -25,6 +25,12 @@ export interface FeedRecord {
   fs?: string;
   t?: string;
   cpo?: boolean | string | number;
+  /** Base exterior color ("White"), dealer paint name when clean, base interior color (2026-11-13). */
+  ec?: string;
+  en?: string;
+  ic?: string;
+  /** EPA-rated electric range in miles (EV: full charge; plug-in: electric miles), the VDP's own match (2026-12-03). */
+  evr?: number | string;
 }
 
 export interface Car {
@@ -49,6 +55,11 @@ export interface Car {
   photoCount: number;
   firstSeen: string | null;
   certified: boolean;
+  color: string | null;
+  paint: string | null;
+  interior: string | null;
+  /** EPA electric range, miles; null when EPA has no single figure for the car (never estimated). */
+  evRange: number | null;
 }
 
 export type PowertrainFilter = 'gas' | 'hybrid' | 'plug-in hybrid' | 'electric';
@@ -59,6 +70,14 @@ export interface SearchParams {
   make?: string;
   model?: string;
   powertrain?: PowertrainFilter;
+  trim?: string;
+  body?: string;
+  /** One color or several ("white, silver"); matches the base exterior color or the paint name. */
+  color?: string;
+  certified?: boolean;
+  min_price?: number;
+  /** Minimum EPA electric range in miles; cars without an EPA figure never match. */
+  min_range?: number;
   max_price?: number;
   max_miles?: number;
   min_year?: number;
@@ -161,7 +180,11 @@ export function normalizeRecord(r: FeedRecord): Car {
     image: r.img || '',
     photoCount: num(r.pho),
     firstSeen: r.fs || null,
-    certified: !!r.cpo && r.cpo !== '0' && r.cpo !== 'false'
+    certified: !!r.cpo && r.cpo !== '0' && r.cpo !== 'false',
+    color: (r.ec || '').trim() || null,
+    paint: (r.en || '').trim() || null,
+    interior: (r.ic || '').trim() || null,
+    evRange: num(r.evr) > 0 ? num(r.evr) : null
   };
 }
 
@@ -289,6 +312,46 @@ function matchesModel(car: Car, model: string): boolean {
   return false;
 }
 
+// Body styles in the feed (`bd`): SUV, Sedan, Pickup, Hatchback, Minivan, Coupe, Convertible, Wagon.
+export const BODY_STYLES = ['SUV', 'Sedan', 'Pickup', 'Hatchback', 'Minivan', 'Coupe', 'Convertible', 'Wagon'];
+const BODY_ALIASES: Record<string, string> = {
+  suv: 'SUV', suvs: 'SUV', crossover: 'SUV', crossovers: 'SUV', cuv: 'SUV',
+  sedan: 'Sedan', sedans: 'Sedan', car: 'Sedan',
+  pickup: 'Pickup', pickups: 'Pickup', truck: 'Pickup', trucks: 'Pickup', pickuptruck: 'Pickup',
+  hatchback: 'Hatchback', hatchbacks: 'Hatchback', hatch: 'Hatchback',
+  minivan: 'Minivan', minivans: 'Minivan', van: 'Minivan', vans: 'Minivan',
+  coupe: 'Coupe', coupes: 'Coupe', convertible: 'Convertible', convertibles: 'Convertible',
+  wagon: 'Wagon', wagons: 'Wagon', stationwagon: 'Wagon'
+};
+
+/** Body style name from shopper words ("crossover", "trucks"); null when it names none. */
+export function resolveBody(input: string): string | null {
+  return BODY_ALIASES[fold(input)] ?? null;
+}
+
+function matchesBody(car: Car, body: string): boolean {
+  return fold(car.body) === fold(body);
+}
+
+function matchesTrim(car: Car, trim: string): boolean {
+  const q = fold(trim);
+  return !!q && (fold(car.trim).includes(q) || fold(car.title).includes(q));
+}
+
+/** "white, silver" / "white or silver" / "grey" -> folded color words. */
+export function parseColors(input: string): string[] {
+  return String(input || '')
+    .split(/,|\/|\bor\b|\band\b/i)
+    .map((w) => fold(w).replace(/^grey$/, 'gray'))
+    .filter(Boolean);
+}
+
+function matchesColor(car: Car, colors: string[]): boolean {
+  const base = fold(car.color || '');
+  const paint = fold(car.paint || '').replace(/grey/g, 'gray');
+  return colors.some((c) => (base && base === c) || (paint && paint.includes(c)));
+}
+
 export function distanceFrom(origin: LatLng, car: Car): number | null {
   if (car.lat == null || car.lng == null) return null;
   return haversineMiles(origin.lat, origin.lng, car.lat, car.lng);
@@ -297,6 +360,9 @@ export function distanceFrom(origin: LatLng, car: Car): number | null {
 export function filterCars(cars: Car[], p: SearchParams): CarWithDistance[] {
   const segment = p.segment ? resolveSegment(p.segment, uniqueSegments(cars)) : null;
   if (p.segment && !segment) return [];
+  const body = p.body ? resolveBody(p.body) : null;
+  if (p.body && !body) return [];
+  const colors = p.color ? parseColors(p.color) : null;
   const radius = p.origin ? (p.radius_miles ?? DEFAULT_RADIUS_MILES) : null;
   const out: CarWithDistance[] = [];
   for (const car of cars) {
@@ -304,9 +370,15 @@ export function filterCars(cars: Car[], p: SearchParams): CarWithDistance[] {
     if (p.make && !matchesMake(car, p.make)) continue;
     if (p.model && !matchesModel(car, p.model)) continue;
     if (p.powertrain && !matchesPowertrain(car, p.powertrain)) continue;
+    if (body && !matchesBody(car, body)) continue;
+    if (p.trim && !matchesTrim(car, p.trim)) continue;
+    if (colors && !matchesColor(car, colors)) continue;
+    if (p.certified != null && car.certified !== p.certified) continue;
     if (p.max_price != null && !(car.price > 0 && car.price <= p.max_price)) continue;
+    if (p.min_price != null && !(car.price >= p.min_price)) continue;
     if (p.max_miles != null && car.miles > p.max_miles) continue;
     if (p.min_year != null && car.year < p.min_year) continue;
+    if (p.min_range != null && !(car.evRange != null && car.evRange >= p.min_range)) continue;
     const distance_miles = p.origin ? distanceFrom(p.origin, car) : null;
     if (radius != null) {
       // Dealers without coordinates cannot be placed, so a radius search leaves them out.

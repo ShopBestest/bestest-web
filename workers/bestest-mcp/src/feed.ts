@@ -11,12 +11,16 @@ export interface FeedEnv {
   FEED?: Fetcher;
 }
 
-export type InventoryLoader = () => Promise<Car[]>;
+export type InventoryLoader = (() => Promise<Car[]>) & {
+  /** Upload time of the inventory last loaded (feed Worker's X-Inventory-Updated), ISO; null when unknown. */
+  asOf?: () => string | null;
+};
 
 interface MemoryCache {
   url: string;
   cars: Car[];
   fetchedAt: number;
+  updated: string | null;
 }
 
 let memory: MemoryCache | null = null;
@@ -35,7 +39,7 @@ export function createInventoryLoader(env: FeedEnv, fetchImpl?: typeof fetch): I
   const doFetch: typeof fetch =
     fetchImpl ?? (env.FEED ? ((input: any, init?: any) => env.FEED!.fetch(input, init)) as typeof fetch : fetch);
   const ttlMs = cacheSeconds(env) * 1000;
-  return async () => {
+  const loader: InventoryLoader = async () => {
     const now = Date.now();
     if (memory && memory.url === url && now - memory.fetchedAt < ttlMs) return memory.cars;
     let res: Response;
@@ -55,9 +59,12 @@ export function createInventoryLoader(env: FeedEnv, fetchImpl?: typeof fetch): I
     }
     const json = await res.json();
     const cars = normalizeFeed(json);
-    memory = { url, cars, fetchedAt: now };
+    const updated = res.headers.get('x-inventory-updated');
+    memory = { url, cars, fetchedAt: now, updated: updated && !Number.isNaN(Date.parse(updated)) ? updated : null };
     return cars;
   };
+  loader.asOf = () => (memory && memory.url === url ? memory.updated : null);
+  return loader;
 }
 
 /** Test hook. */
