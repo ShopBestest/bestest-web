@@ -1,0 +1,134 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bestest",
+  "version": "1.1.0",
+  "description": "Search Orange County, California used cars that passed Bestest's screen, and get Bestest's verdict on models it doesn't list.",
+  "author": {
+    "name": "Bestest",
+    "email": "hello@shopbestest.com",
+    "url": "https://shopbestest.com"
+  },
+  "homepage": "https://bestest-mcp.sweet-paper-5a21.workers.dev/docs",
+  "keywords": [
+    "used cars",
+    "car shopping",
+    "Orange County",
+    "hybrid",
+    "electric vehicles",
+    "SUV",
+    "car buying"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Bestest",
+        "shortDescription": "Screened used cars in OC, CA",
+        "longDescription": "Bestest is a curated used-car marketplace for Orange County, California. Every car on Bestest has already passed its screen: an approved model, year and trim, under 50,000 miles, sold by a factory-authorized (franchised new-car) dealership. This plugin searches that screened inventory and brings Bestest's judgment into the conversation.\n\nAsk for a segment (compact SUV, minivan, luxury midsize SUV), a make, model or trim, a body style, a powertrain (hybrid, plug-in hybrid, electric), a color, certified pre-owned, a price range or mileage cap, a minimum model year, a minimum EPA electric range, or a ZIP code and radius. You get the cars that qualify, with price, miles, colors, EPA range for EVs and plug-ins, dealer, distance, a photo and a link to the listing on shopbestest.com, plus the time the inventory was last refreshed. When nothing fits, you get the closest cars and what each misses by.\n\nCompare two to four listings side by side, or ask for alternatives to a car or model and get up to three screened picks by Bestest's published alternatives rule, each with the reason it qualifies. Ask what Bestest checks and you get the screen in plain terms, including what it does not check, such as accident history or the car's condition.\n\nAsk about a model Bestest doesn't list, like a used Nissan Rogue, and you get Bestest's verdict: not listed, or not recommended with Bestest's reason and a link to the full write-up.\n\nCoverage is Orange County and nearby Southern California dealers only. No account or sign-in. Read-only: the plugin can't contact dealers, hold cars or make purchases.",
+        "developerName": "Bestest",
+        "category": "Other",
+        "capabilities": [
+          "Search screened used-car listings",
+          "Compare listings side by side",
+          "Alternatives by Bestest's rule",
+          "What Bestest checks and doesn't",
+          "Bestest's verdict on unlisted models"
+        ],
+        "websiteURL": "https://shopbestest.com",
+        "supportURL": "https://shopbestest.com/contact",
+        "privacyPolicyURL": "https://shopbestest.com/privacy",
+        "termsOfServiceURL": "https://shopbestest.com/terms",
+        "defaultPrompt": [
+          "Find a white hybrid compact SUV under $32K within 15 miles of 92660",
+          "Compare the two lowest-priced Toyota Siennas on Bestest",
+          "Is a used Nissan Rogue a good buy? What should I look at instead?"
+        ],
+        "brandColor": "#217B49",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Search a segment by price and distance",
+              "prompt": "Find a hybrid compact SUV under $32,000 within 15 miles of 92660",
+              "tools_triggered": "search_cars",
+              "expected_behavior": "A list of screened hybrid compact SUVs under $32,000 within 15 miles of 92660, each with price, miles, dealer, city, distance and a shopbestest.com listing link."
+            },
+            {
+              "description": "Search a make and model sorted by mileage",
+              "prompt": "Show me used Lexus RX listings on Bestest, lowest miles first",
+              "tools_triggered": "search_cars",
+              "expected_behavior": "Screened Lexus RX listings in ascending mileage order, each with price, miles, dealer and a shopbestest.com link."
+            },
+            {
+              "description": "Browse what is available",
+              "prompt": "What kinds of cars does Bestest have right now, and what do they cost?",
+              "tools_triggered": "list_segments",
+              "expected_behavior": "Segment names (for example Electric Vehicles, Compact SUV, Luxury Compact SUV) with how many screened cars each has, the price range and median, and a link to each segment page."
+            },
+            {
+              "description": "Look up one listing from a search",
+              "prompt": "Find the lowest-mileage Toyota Sienna on Bestest, then tell me more about that one",
+              "tools_triggered": "search_cars, get_car",
+              "expected_behavior": "search_cars returns Sienna listings sorted by miles; get_car then returns that single car with price, miles, powertrain, dealer and city, a photo URL and the listing link."
+            },
+            {
+              "description": "Get Bestest's verdict on a model it doesn't list",
+              "prompt": "Is a used Nissan Rogue a good buy? Does Bestest have any?",
+              "tools_triggered": "search_cars",
+              "expected_behavior": "No listings; the result leads with Bestest's verdict that it does not recommend the Nissan Rogue, Bestest's reason (including the 2022 to 2024 engine recall) and a link to the full write-up on shopbestest.com."
+            },
+            {
+              "description": "Filter by color, certified status and EPA range",
+              "prompt": "Find a certified pre-owned electric SUV with at least 250 miles of EPA range near 92618",
+              "tools_triggered": "search_cars",
+              "expected_behavior": "Screened certified electric SUVs with an EPA range of 250 miles or more near 92618, each with its EPA range, colors, price, miles, dealer, distance and a shopbestest.com link, and the time the inventory was last refreshed. If none match, the closest cars and what each misses by."
+            },
+            {
+              "description": "Compare listings",
+              "prompt": "Find two used Honda CR-V Hybrids on Bestest and compare them",
+              "tools_triggered": "search_cars, compare_cars",
+              "expected_behavior": "compare_cars returns both cars with price, miles, year, colors, certified status and dealer, then the differences: which is cheaper and by how much, which has fewer miles, and how long each has been on Bestest."
+            },
+            {
+              "description": "Alternatives to a model Bestest does not recommend",
+              "prompt": "I was looking at a used Nissan Rogue. What should I consider instead?",
+              "tools_triggered": "find_alternatives",
+              "expected_behavior": "Bestest's verdict on the Nissan Rogue with its reason, then up to three screened compact SUVs picked by Bestest's alternatives rule, each with why it qualifies (same segment, price against that model's median Bestest listing price)."
+            },
+            {
+              "description": "What Bestest checks",
+              "prompt": "What does Bestest actually check on these cars? Does it check accident history?",
+              "tools_triggered": "get_bestest_criteria",
+              "expected_behavior": "The checks Bestest applies (approved model, year, trim and powertrain; under 50,000 miles; factory-authorized dealer; daily refresh) and what it does not check, stating plainly that accident history, title status and the car's condition are not checked, with a link to the methodology."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Car maintenance is out of scope; no inventory search is needed. The assistant should answer from general knowledge without calling the plugin.",
+              "prompt": "How do I change the oil on a 2015 Honda Civic?"
+            },
+            {
+              "description": "New-car and future-model questions are out of scope; Bestest lists screened used cars only. The assistant should not call the plugin.",
+              "prompt": "What's the best new electric car coming out next year?"
+            },
+            {
+              "description": "Bestest covers Orange County, California only. The assistant should say the plugin covers Orange County and not present any results as Austin listings.",
+              "prompt": "Find me a used pickup truck for sale in Austin, Texas"
+            }
+          ]
+        },
+        "demo_recording_url": "https://cdn.jsdelivr.net/gh/ShopBestest/bestest-web@7be2226/workers/bestest-mcp/openai-plugin/review/bestest-chatgpt-review-walkthrough.mp4",
+        "commerce": false,
+        "commerce_description": "Bestest sells nothing and takes no payments. Results link to listings on shopbestest.com; buyers deal with the selling dealership directly."
+      },
+      "publication": {
+        "countries": [
+          "US"
+        ],
+        "release_notes": "1.1.0: search_cars adds trim, body style, color, certified pre-owned, minimum price and minimum EPA electric range filters, shows colors and EPA range, lists closest matches when nothing fits, and every result states when the inventory was last refreshed. New read-only tools: compare_cars (two to four listings side by side), find_alternatives (up to three screened picks by Bestest's published alternatives rule, with reasons) and get_bestest_criteria (what Bestest checks and what it does not). Note on the name: \"Bestest\" is the registered brand of the publisher, Bestest Automotive LLC (shopbestest.com), not a ranking or quality claim."
+      }
+    }
+  }
+}
