@@ -278,6 +278,107 @@
     window.Webflow && window.Webflow.require && window.Webflow.require('slider') && window.Webflow.require('slider').redraw();
   });
 
+  /* === gallery controls (12/16, Jason: "something similar to cargurus") ===
+     A site review asked for better arrows and a photo count. Arrows: light tabs flush to the photo's edges with a
+     dark chevron, so they read on white and dark photos alike (the old thin white chevrons vanished on white).
+     Count: "3 of 17" pill, bottom right. Share: white circle, top right; the phone's own share sheet where there is
+     one (text, email, AirDrop), else copy the link. One photo (or the awaiting-photos card): no arrows, no count.
+     Every piece is absolutely placed over the photo, so nothing moves the layout (CLS). Styles carried here, not in
+     css/vdp.css: the VDP stylesheet is pasted into the Webflow template head, so a pin bump alone would miss it. */
+  onReady(function () {
+    var slider = document.querySelector('.slider-3.w-slider') || document.querySelector('.slider-3');
+    var mask = slider && slider.querySelector('.w-slider-mask');
+    if (!slider || !mask || slider.querySelector('.bst-gal-count')) return;
+    if (!document.getElementById('bst-gal-css')) {
+      var st = document.createElement('style');
+      st.id = 'bst-gal-css';
+      st.textContent = '.slider-3 .w-slider-arrow-left,.slider-3 .w-slider-arrow-right{top:50%!important;bottom:auto!important;height:56px!important;width:38px!important;margin:-28px 0 0!important;'
+        + 'display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.75)!important;color:#0E1523!important;box-shadow:0 1px 4px rgba(0,0,0,.16);z-index:4}'
+        + '.slider-3 .w-slider-arrow-left{left:0!important;right:auto!important;border-radius:0 10px 10px 0}'
+        + '.slider-3 .w-slider-arrow-right{right:0!important;left:auto!important;border-radius:10px 0 0 10px}'
+        + '.slider-3 .w-slider-arrow-left:hover,.slider-3 .w-slider-arrow-right:hover{background:#fff!important}'
+        + '.slider-3 .w-icon-slider-left,.slider-3 .w-icon-slider-right{display:none}'
+        + '.slider-3 .bst-gal-chev{width:22px;height:22px;display:block}'
+        + '.slider-3.bst-gal-one .w-slider-arrow-left,.slider-3.bst-gal-one .w-slider-arrow-right,.slider-3.bst-gal-one .bst-gal-count{display:none!important}'
+        + '.bst-gal-count{position:absolute;right:10px;bottom:10px;z-index:4;padding:6px 12px;border-radius:999px;background:rgba(14,21,35,.8);color:#fff;'
+        + 'font:600 13px/1 Montserrat,sans-serif;letter-spacing:.01em;pointer-events:none;font-variant-numeric:tabular-nums}'
+        + '.bst-gal-share{position:absolute;top:10px;right:10px;z-index:5;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.94);'
+        + 'color:#0E1523;box-shadow:0 1px 5px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}'
+        + '.bst-gal-share:hover{background:#fff}.bst-gal-share svg{width:22px;height:22px;display:block}'
+        + '.bst-gal-toast{position:absolute;top:62px;right:10px;z-index:5;padding:7px 12px;border-radius:8px;background:#0E1523;color:#fff;font:600 13px/1 Montserrat,sans-serif;'
+        + 'opacity:0;transition:opacity .2s;pointer-events:none}.bst-gal-toast.on{opacity:1}';
+      document.head.appendChild(st);
+    }
+    var svg = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+    [['.w-slider-arrow-left', '<path d="m15 18-6-6 6-6"/>'], ['.w-slider-arrow-right', '<path d="m9 18 6-6-6-6"/>']].forEach(function (a) {
+      var el = slider.querySelector(a[0]);
+      if (el && !el.querySelector('.bst-gal-chev')) el.insertAdjacentHTML('beforeend', svg(a[1]).replace('<svg ', '<svg class="bst-gal-chev" '));
+    });
+
+    var count = document.createElement('div');
+    count.className = 'bst-gal-count';
+    count.setAttribute('aria-hidden', 'true');   // each slide already carries Webflow's "3 of 17" label for screen readers
+    slider.appendChild(count);
+    var update = function () {
+      var sl = [].slice.call(mask.children).filter(function (c) { return c.classList.contains('w-slide'); });
+      var n = sl.length, at = 0;
+      for (var k = 0; k < n; k++) if (sl[k].getAttribute('aria-hidden') !== 'true') { at = k; break; }
+      slider.classList.toggle('bst-gal-one', n < 2);
+      count.textContent = (at + 1) + ' of ' + n;
+    };
+    var queued = false;
+    new MutationObserver(function () {
+      if (queued) return;
+      queued = true;
+      (window.requestAnimationFrame || setTimeout)(function () { queued = false; update(); });
+    }).observe(mask, { childList: true, attributes: true, attributeFilter: ['aria-hidden'], subtree: true });
+    update();
+
+    var share = document.createElement('button');
+    share.type = 'button';
+    share.className = 'bst-gal-share';
+    share.setAttribute('aria-label', 'Share this car');
+    share.innerHTML = svg('<polyline points="15 17 20 12 15 7"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/>');
+    var toast = document.createElement('div');
+    toast.className = 'bst-gal-toast';
+    toast.setAttribute('role', 'status');
+    slider.appendChild(share);
+    slider.appendChild(toast);
+    var say = function (msg) {
+      toast.textContent = msg;
+      toast.classList.add('on');
+      clearTimeout(say.t);
+      say.t = setTimeout(function () { toast.classList.remove('on'); }, 2200);
+    };
+    var track = function (method) {
+      if (typeof gtag !== 'function') return;
+      var b = readBlock(), dd = document.getElementById('bst-vin-data');
+      var vin = (b && b.listing && b.listing.vin) || (dd && dd.getAttribute('data-vin')) || '';
+      gtag('event', 'share', { method: method, content_type: 'car_page', item_id: vin });
+    };
+    share.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var canon = document.querySelector('link[rel="canonical"]');
+      var url = (canon && canon.href) || (location.origin + location.pathname);
+      var h1 = document.querySelector('h1');
+      var name = h1 ? h1.textContent.replace(/\s+/g, ' ').trim() : document.title;
+      var priceEl = document.querySelector('.text-block-29');
+      var price = priceEl ? priceEl.textContent.replace(/\s+/g, ' ').trim() : '';
+      var text = name + (price ? ', ' + price : '') + ', on Bestest';
+      if (navigator.share) {
+        navigator.share({ title: name, text: text, url: url }).then(function () { track('native'); }, function () {});
+        return;
+      }
+      var copied = function () { say('Link copied'); track('copy_link'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(copied, function () { window.prompt('Copy this link:', url); });
+      } else {
+        window.prompt('Copy this link:', url);
+      }
+    });
+  });
+
   /* === Part B v12.1: rail, CTA, below-fold, slim bar, GA4, similar cars === */
   (function () {
   
