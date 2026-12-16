@@ -37,8 +37,11 @@ export function docsHtml(origin: string, siteUrl: string): string {
 
 <h2>What it can do</h2>
 <ul>
-  <li><strong>search_cars</strong> finds screened cars by segment, make, model, powertrain, price, mileage, model year and distance from an Orange County ZIP code. Each result has the price, miles, dealer, distance and a link to the listing on shopbestest.com. When a make and model search finds no cars, it returns Bestest's verdict on that model: approved, not listed, or not recommended with Bestest's reason and a link to the full write-up.</li>
+  <li><strong>search_cars</strong> finds screened cars by segment, make, model, trim, body style, powertrain, color, certified status, price, mileage, model year, EPA electric range and distance from an Orange County ZIP code. Each result has the price, miles, colors, dealer, distance and a link to the listing on shopbestest.com. When nothing matches, it lists the closest cars and what each misses by. When a make and model search finds no cars, it returns Bestest's verdict on that model: approved, not listed, or not recommended with Bestest's reason and a link to the full write-up.</li>
   <li><strong>get_car</strong> returns one listing in detail, from its id or a pasted shopbestest.com link.</li>
+  <li><strong>compare_cars</strong> lines up two to four listings and works out the differences in price, miles, year, certified status and distance.</li>
+  <li><strong>find_alternatives</strong> finds up to three screened cars that are alternatives to a listing, a model or a segment, using Bestest's published alternatives rule, and says why each one qualifies.</li>
+  <li><strong>get_bestest_criteria</strong> states what Bestest checks on every car and what it does not check, such as accident history or the car's condition.</li>
   <li><strong>list_segments</strong> shows what's available right now in each segment, with counts and price ranges.</li>
 </ul>
 

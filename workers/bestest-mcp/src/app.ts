@@ -11,7 +11,11 @@ export interface Env extends FeedEnv {
   OPENAI_APPS_CHALLENGE?: string;
   /** Optional D1 log (bestest-feed-log, table mcp_calls). Absent in tests and local dev. */
   CALL_LOG?: D1Database;
+  /** Optional per-IP rate limit (wrangler [[ratelimits]]). Absent in tests and local dev. */
+  LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
 }
+
+export const TOOL_NAMES = ['search_cars', 'get_car', 'compare_cars', 'find_alternatives', 'get_bestest_criteria', 'list_segments'];
 
 interface WaitCtx {
   waitUntil(p: Promise<unknown>): void;
@@ -99,6 +103,11 @@ export function createHandler(opts: HandlerOptions = {}) {
       if (request.method !== 'POST') {
         return withCors(json({ error: 'method not allowed', hint: 'POST JSON-RPC to this endpoint' }, 405, { allow: 'POST, OPTIONS' }));
       }
+      if (env.LIMITER) {
+        const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+        const ok = await env.LIMITER.limit({ key: ip }).then((r) => r.success).catch(() => true);
+        if (!ok) return withCors(json({ error: 'rate limited', hint: 'Too many requests; try again in a minute.' }, 429, { 'retry-after': '60' }));
+      }
       let logBody: unknown = null;
       if (env.CALL_LOG && ctx) {
         try {
@@ -112,7 +121,13 @@ export function createHandler(opts: HandlerOptions = {}) {
       // state, so any edge location can answer any request.
       const loadCuration =
         opts.loadCuration === null ? undefined : opts.loadCuration ?? (opts.loadInventory ? undefined : createCurationLoader(env));
-      const server = createMcpServer({ loadInventory, loadCuration, siteUrl, linkTag: linkTagFor(request.headers.get('user-agent')) });
+      const server = createMcpServer({
+        loadInventory,
+        loadCuration,
+        siteUrl,
+        linkTag: linkTagFor(request.headers.get('user-agent')),
+        inventoryAsOf: loadInventory.asOf
+      });
       const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
       await server.connect(transport);
       // handleRequest resolves as soon as the response stream is open; the JSON-RPC reply is
@@ -142,7 +157,7 @@ export function createHandler(opts: HandlerOptions = {}) {
           mcp_endpoint: `${url.origin}${MCP_PATH}`,
           transport: 'streamable-http',
           auth: 'none',
-          tools: ['search_cars', 'get_car', 'list_segments'],
+          tools: TOOL_NAMES,
           zip_table_size: zipCount(),
           site: siteUrl,
           note: 'Every car this server returns passed Bestest\'s screen.'

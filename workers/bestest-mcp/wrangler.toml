@@ -35,6 +35,35 @@ binding = "CALL_LOG"
 database_name = "bestest-feed-log"
 database_id = "1a52c80c-8c24-4a8d-8e9a-b67d524775a1"
 
+# Per-IP rate limit on /mcp: 120 calls a minute (a ChatGPT turn makes a handful). Over it gets a 429.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }
+
 # Daily log cleanup: deletes mcp_calls and hits rows older than 12 months (src/retention.ts). 11:17 UTC = 3:17 am PT.
 [triggers]
 crons = ["17 11 * * *"]
+
+# Test copy for the 1.1 tools: npx wrangler deploy --env next  -> bestest-mcp-next.<account>.workers.dev
+# Same feed, no call log and no cron, so test traffic never mixes with real ChatGPT/Claude calls.
+[env.next]
+name = "bestest-mcp-next"
+
+[[env.next.services]]
+binding = "FEED"
+service = "bestest-inventory-feed"
+
+[env.next.vars]
+FEED_URL = "https://bestest-inventory-feed.sweet-paper-5a21.workers.dev/"
+FEED_CACHE_SECONDS = "300"
+SITE_URL = "https://shopbestest.com"
+OPENAI_APPS_CHALLENGE = ""
+
+[[env.next.ratelimits]]
+name = "LIMITER"
+namespace_id = "1002"
+simple = { limit = 120, period = 60 }
+
+[env.next.triggers]
+crons = []
