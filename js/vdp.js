@@ -177,12 +177,42 @@
     slot.appendChild(back);
   })();
 
+  /* === no dealer photos (12/5) ===
+     The hero is the "Awaiting dealer photos" card (Airtable hero_image_url_with_fallback + hero_srcset point at
+     img/placeholder/ when photo_links is empty). The card is not a photo of the car, so: alt says so, the slider's
+     arrows go (one slide), and the Car/Product JSON-LD drops `image` (Google: structured-data images must depict the
+     item; the template embed binds hero-image-url and no CMS field is free at the 60-field cap, same as the Offer
+     availability patch). Googlebot renders JS; the served listing box also says "Dealer photos not yet posted". */
+  var PLACEHOLDER_IMG_RE = /placeholder|picture(?:%20|\s)this|69cd4f0a44ad3dd91397ce5b/i;
+  function noDealerPhotos(sliderMask) {
+    var hero = sliderMask.querySelector('img[data-bst-hero]');
+    if (!hero || !PLACEHOLDER_IMG_RE.test(hero.getAttribute('src') || '')) return;
+    var h1 = document.querySelector('h1');
+    var name = h1 ? h1.textContent.replace(/\s+/g, ' ').trim().replace(/^Certified /, '') : '';
+    hero.alt = 'Dealer photos not yet posted' + (name ? ' for this ' + name : '');
+    var slider = sliderMask.closest('.w-slider');
+    if (slider) [].forEach.call(slider.querySelectorAll('.w-slider-arrow-left, .w-slider-arrow-right'), function (a) { a.style.display = 'none'; });
+    [].forEach.call(document.querySelectorAll('script[type="application/ld+json"]'), function (sc) {
+      if (!PLACEHOLDER_IMG_RE.test(sc.textContent)) return;
+      var data;
+      try { data = JSON.parse(sc.textContent); } catch (e) { return; }
+      var changed = false;
+      (function strip(n) {
+        if (Array.isArray(n)) { n.forEach(strip); return; }
+        if (!n || typeof n !== 'object') return;
+        if (typeof n.image === 'string' && PLACEHOLDER_IMG_RE.test(n.image)) { delete n.image; changed = true; }
+        Object.keys(n).forEach(function (k) { if (n[k] && typeof n[k] === 'object') strip(n[k]); });
+      })(data);
+      if (changed) sc.textContent = JSON.stringify(data);
+    });
+  }
+
   /* === photo slider === */
   onReady(function() {
     var sliderMask = document.querySelector('.slider-3 .w-slider-mask');
     if (!sliderMask) return;
     var urls = getPhotos();
-    if (!urls.length) return;
+    if (!urls.length) { noDealerPhotos(sliderMask); return; }
     // Phase 4: the template server-renders slide 1 (img[data-bst-hero], srcset from hero-srcset) so
     // the LCP photo is in the HTML. Keep it when it shows photos[0]; build slides 2..n after it.
     var hero = sliderMask.querySelector('img[data-bst-hero]');
@@ -1326,6 +1356,23 @@
       return out;
     }
   
+    function readServedSimilar() {
+      var box = document.querySelector('.bst-sim-served');
+      if (!box) return null;
+      var h = box.querySelector('h2'), items = [];
+      [].forEach.call(box.querySelectorAll('a[data-vin]'), function (a) {
+        var slug = (a.getAttribute('href') || '').replace(/^\/used\//, '');
+        items.push({
+          vin: a.getAttribute('data-vin'), slug: slug, name: a.getAttribute('data-name') || '',
+          price: parseFloat(a.getAttribute('data-price')) || 0, miles: parseFloat(a.getAttribute('data-miles')) || 0,
+          hero: a.getAttribute('data-hero') || '', dealer: a.getAttribute('data-dealer') || ''
+        });
+      });
+      box.parentNode.removeChild(box);
+      if (!h || items.length < MIN_RESULTS) return null;
+      return { heading: (h.textContent || '').trim(), items: items };
+    }
+
     function pickRandom(arr, n) {
       var a = arr.slice();
       var result = [];
@@ -1337,7 +1384,7 @@
     }
   
     function scCardHTML(item) {
-      var name   = [item.year, item.make, item.model, item.trim].filter(Boolean).join(' ');
+      var name   = item.name || [item.year, item.make, item.model, item.trim].filter(Boolean).join(' ');
       var dealer = dealerDisplay((item.dealer || '').replace(/, CA$/i, ''));
       var miles  = item.miles ? Math.round(item.miles).toLocaleString('en-US') + ' mi' : '';
       var price  = item.price ? '$' + Math.round(item.price).toLocaleString('en-US') : '';
@@ -1383,8 +1430,31 @@
       var segRow       = document.getElementById('bst-same-segment-row');
       var segHeading   = document.getElementById('bst-same-segment-heading');
   
-      var modelPool = readItemsFromList('.bst-same-model-list');
-      if (modelPool.length === 0) {
+      /* 12/16 (Jason: "lead with as similar as possible ... customize the header to be as accurate as possible ... what's
+         best for seo/geo"): the pipeline picks the five cars most like this one and serves them at the foot of
+         facts-html (.bst-sim-served, hidden by class), an h2 that names them plus five plain links, so crawlers read
+         both. Here they become the photo row in that order (no random draw) under that heading, and the served copy is
+         removed. Nothing served (switch off, too few alike cars) = the Webflow hidden list as before. */
+      var served = readServedSimilar();
+      if (served && modelRow && modelSection) {
+        if (modelHeading && modelHeading.tagName !== 'H2') {
+          var h2 = document.createElement('h2');
+          h2.id = modelHeading.id;
+          h2.setAttribute('style', modelHeading.getAttribute('style') || '');
+          h2.style.marginTop = '0';
+          h2.style.fontFamily = "'Montserrat',sans-serif";
+          h2.style.lineHeight = '1.3';
+          modelHeading.parentNode.replaceChild(h2, modelHeading);
+          modelHeading = h2;
+        }
+        if (modelHeading) modelHeading.textContent = served.heading;
+        modelSection.setAttribute('data-bst-heading', served.heading);
+        modelRow.innerHTML = served.items.map(scCardHTML).join('');
+        modelSection.style.display = '';
+      }
+
+      var modelPool = served ? [] : readItemsFromList('.bst-same-model-list');
+      if (!served && modelPool.length === 0) {
         modelPool = readItemsFromList('.best-same-model-list');
       }
   
@@ -1559,6 +1629,9 @@
           : r.left
           ? '<em>' + escapeHtml(r.left_pre || 'About') + '</em><b>' + Number(r.left).toLocaleString('en-US') + '</b>'
             + '<span class="bstb-wr-bar" aria-hidden="true"><i style="width:' + Math.max(4, Math.min(100, Math.round(100 * r.left / r.limit))) + '%"></i></span>'
+            /* 12/4 (Jason: "shouldn't the little bar be 25/60th?"): the bar is what's left, like a fuel gauge, so it
+               says out of what */
+            + (r.limit ? '<span>of ' + Number(r.limit).toLocaleString('en-US') + '</span>' : '')
           : '<b class="bstb-wr-soft">None</b>';
         var cert = /certified/i.test(r.tag || '');
         var tag = r.tag ? '<i class="bstb-wr-tag' + (cert ? ' bstb-wr-cert' : '') + '">' + escapeHtml(r.tag) + '</i>' : '';
@@ -1605,7 +1678,7 @@
         + '.bstb-wr-t tr.bstb-wr-seg-end:last-child th,.bstb-wr-t tr.bstb-wr-seg-end:last-child td{border-bottom:0}'
         + '.bstb-wr-t tr.bstb-wr-seg th b{font-size:14.5px}'
         + '.bstb-wr-t em.bstb-wr-then{display:block;font:700 11px/1 Montserrat,sans-serif;font-style:normal;letter-spacing:1px;text-transform:uppercase;color:#1a6f4a;margin:2px 0 6px}'
-        + 'a.bstb-wr-chip{display:inline-flex;align-items:center;gap:7px;background:#eef6f1;border:1.5px solid #217b49;color:#155539!important;text-decoration:none!important;font:700 14px/1 Montserrat,sans-serif;padding:9px 13px;border-radius:999px;margin:2px 0 12px;width:max-content}'
+        
         + '@media(max-width:560px){.bstb-card.bstb-wr{padding:16px 16px 14px!important}.bstb-wr h2.bstb-h2s{font-size:17.5px!important}'
         + '.bstb-wr-t thead{display:none}.bstb-wr-t tbody tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #eef1ef}'
         + '.bstb-wr-t tbody tr:last-child{border-bottom:0}.bstb-wr-t tbody th{width:auto;grid-column:1/-1;border-bottom:0!important;padding-bottom:4px}'
@@ -1622,9 +1695,36 @@
     function wChip(b) {
       var t = b && b.bestest && b.bestest.warranty;
       var miles = document.querySelector('.bstb-rail-miles');
-      if (!t || !t.sure || !miles || !document.getElementById('warranty') || document.querySelector('.bstb-wr-chip')) return;
-      miles.insertAdjacentHTML('afterend', '<a class="bstb-wr-chip" href="#warranty">' + WR_SHIELD + '' + escapeHtml(t.chip || 'Still under factory warranty') + ' &darr;</a>');
-      wJump(miles.nextElementSibling);
+      if (!t || !t.sure || !miles || !document.getElementById('warranty') || document.querySelector('.bstb-wr-strip')) return;
+      /* 12/4 (Jason picked mock B over the pill: "inelegant, and the city/distance item is misplaced"): a soft full-width
+         strip that gives the answer (the longest-running coverage, its end and the miles left) without a click. It sits
+         under the location line, which now has its own line under the miles. */
+      var best = null;
+      (t.rows || []).forEach(function (r) {
+        if (r.until && r.pre && r.left && (!best || r.left > best.left)) best = r;
+      });
+      var sub = best ? best.name + ' to ' + best.pre.toLowerCase() + ' ' + best.until + ' or about '
+        + Number(best.left).toLocaleString('en-US') + ' more miles' : '';
+      if (!document.getElementById('bstb-wr-strip-css')) {
+        var st = document.createElement('style');
+        st.id = 'bstb-wr-strip-css';
+        st.textContent = 'a.bstb-wr-strip{display:flex;align-items:center;gap:12px;background:#eef6f1;border-radius:10px;padding:11px 14px;margin:4px 0 14px;text-decoration:none!important;color:#0E1523!important}'
+          + 'a.bstb-wr-strip:hover{background:#e3f0e8}'
+          + '.bstb-wr-strip .bstb-wr-ic{width:34px;height:34px;flex:none;border-radius:50%;background:#217b49;color:#fff;display:grid;place-items:center}'
+          + '.bstb-wr-strip .bstb-wr-ic svg{width:18px;height:18px}'
+          + '.bstb-wr-strip b{display:block;font:800 14.5px/1.25 Montserrat,sans-serif}'
+          + '.bstb-wr-strip span.bstb-wr-s{display:block;font:500 13px/1.35 Montserrat,sans-serif;color:#4b5563;margin-top:2px}'
+          + '.bstb-wr-strip i{margin-left:auto;padding-left:8px;font:700 13px/1 Montserrat,sans-serif;font-style:normal;color:#155539;white-space:nowrap}'
+          + 'body.bstb .bstb-rail-loc{display:flex!important;align-items:center;gap:4px;margin:0 0 10px!important}'
+          + '@media(max-width:480px){.bstb-wr-strip i{display:none}}';      /* phones: the whole strip is the link */
+        document.head.appendChild(st);
+      }
+      var loc = document.querySelector('.bstb-rail-loc');
+      var anchor = loc && loc.previousElementSibling === miles ? loc : miles;
+      anchor.insertAdjacentHTML('afterend', '<a class="bstb-wr-strip" href="#warranty"><span class="bstb-wr-ic">' + WR_SHIELD + '</span>'
+        + '<span><b>' + escapeHtml(t.chip || 'Still under factory warranty') + '</b>'
+        + (sub ? '<span class="bstb-wr-s">' + escapeHtml(sub) + '</span>' : '') + '</span><i>Details &darr;</i></a>');
+      wJump(anchor.nextElementSibling);
       wBand(t);
     }
 
@@ -1798,6 +1898,16 @@
       return sec;
     }
 
+    /* 12/5: per-model notice (head gasket warranty extension, pipeline model_notices.json). Served in .bst-vdp-body as the
+       "notice" section: an h2 and plain paragraphs. Drawn as the last card on the page, after the made-the-cut card
+       (Jason: toward the bottom). */
+    function mNotice(nodes) {
+      if (!nodes || !nodes.length || !nodes[0].textContent) return null;
+      var sec = section('bstb-notice', nodes);
+      sec.querySelector('h2').className = 'bstb-h2s';
+      return sec;
+    }
+
     function mFunnel(b, nodes) {
       var f = b.bestest.funnel, l = b.listing;
       if (!f || !f.oc_total || !nodes || !nodes.length) return null;
@@ -1850,9 +1960,11 @@
       var rows = ranks.map(function (r) {
         var me = (r.of - r.rank + 1) / r.of * 100, rej = (r.of - r.rejected_avg + 1) / r.of * 100;
         return '<div class="bstb-row" role="img" aria-label="' + escapeHtml(r.label + ': ' + ordinal(r.rank) + ' of ' + r.of + '; the models not on Bestest average ' + ordinal(r.rejected_avg)) + '">'
-          + '<div class="bstb-lbl">' + escapeHtml(r.label) + '</div>'
+          /* 12/4 (Jason): beside the resale check the resale bar is labelled with its dollar figure ("+$1,200 extra
+             back when you sell", pipeline r.display); the gray bar carries no words, so its end is the comparison */
+          + '<div class="bstb-lbl">' + escapeHtml(r.display || r.label) + '</div>'
           + '<div class="bstb-hb bstb-me" style="width:' + me.toFixed(1) + '%">' + escapeHtml(name(r.scope)) + '</div>'
-          + '<div class="bstb-hb bstb-rej" style="width:' + rej.toFixed(1) + '%">Non-Bestest average</div></div>';
+          + '<div class="bstb-hb bstb-rej" style="width:' + rej.toFixed(1) + '%"></div></div>';
       }).join('');
       var has = function (lbl) { return ranks.some(function (r) { return r.label === lbl; }); };
       var every = hasVariant ? ' (every ' + l.model + ')' : '';
@@ -1874,8 +1986,15 @@
       sec.innerHTML = '<style>.bstb-why{position:relative}.bstb-why .bstb-h2{padding-right:34px}'
         + '.bstb-info summary{position:absolute;top:18px;right:18px;cursor:pointer;list-style:none;width:22px;height:22px;box-sizing:border-box;border:1.5px solid #6b7280;border-radius:50%;'
         + 'font:italic 700 13px/19px Georgia,serif;text-align:center;color:#6b7280}.bstb-info summary::-webkit-details-marker{display:none}'
-        + '.bstb-info[open] summary{background:#155539;border-color:#155539;color:#fff}</style>'
+        + '.bstb-info[open] summary{background:#155539;border-color:#155539;color:#fff}'
+        /* 12/4 (Jason: the "Non-Bestest average" text after the gray bar "obscures the bar delta"): one key under the
+           title names the gray bars, and every bar ends clean */
+        + '.bstb-why .bstb-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:-4px 0 18px!important;padding-bottom:14px!important;border-bottom:1px solid #eef1ef;font:600 13px/1.3 Montserrat,sans-serif;color:#4b5563}'
+        + '.bstb-why .bstb-key span{display:inline-flex;align-items:center;gap:7px}'
+        + '.bstb-why .bstb-key i{width:14px;height:14px;border-radius:3px;display:inline-block}</style>'
         + '<h2 class="bstb-h2">' + escapeHtml(makeModel(l.make, l.model)) + ' vs. non-Bestest ' + seg.plural + '</h2>'
+        + '<p class="bstb-key"><span><i style="background:#217b49"></i>' + escapeHtml(hasVariant ? l.variant_model : makeModel(l.make, l.model)) + '</span>'
+        + '<span><i style="background:#9aa3a0"></i>Non-Bestest average</span></p>'
         + rows + '<details class="bstb-info"><summary aria-label="About this chart" title="About this chart">i</summary><div class="bstb-cap">' + cap + '</div></details>';
       return sec;
     }
@@ -1927,7 +2046,24 @@
          a likely-sold page already says so in its own notice. Styled inline: the VDP stylesheet is pasted into
          the Webflow template head, so a css/vdp.css change would not reach the page with a pin bump. */
       var cta = document.getElementById('bst-main-cta');
-      if (cta && !document.querySelector('#bst-main-cta-frame .bstb-cta-note')) cta.insertAdjacentHTML('afterend', '<div class="bstb-cta-note" style="font:500 13.5px/1.45 \'Montserrat\',sans-serif;color:#374151;text-align:center;text-wrap:balance;margin:8px 4px 10px">Dealer listings can stay live a day or two after a car sells. A quick check keeps a sold car off your shortlist.</div>');
+      /* 12/4 (Jason picked mock option 1, "dial back 'goes straight to dealer', which isn't really true"): a taller
+         button with depth and three short facts under it in place of the paragraph. Each fact is true of the form:
+         nothing to pay, no account, and only first name, last name and email are required (phone is optional).
+         Same class, so renderUnconfirmed still removes it on a likely-sold page. */
+      if (!document.getElementById('bstb-cta-css')) {
+        var cs = document.createElement('style');
+        cs.id = 'bstb-cta-css';
+        cs.textContent = '#bst-main-cta-frame{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}'
+          + '#bst-main-cta.bcf-button{display:flex!important;align-items:center;justify-content:center;gap:10px;background:#217b49!important;color:#fff!important;'
+          + 'font:800 19px/1 Montserrat,sans-serif!important;padding:20px!important;border-radius:12px!important;box-shadow:0 6px 16px rgba(33,123,73,.28)!important;'
+          + 'transition:transform .12s ease,box-shadow .12s ease}'
+          + '#bst-main-cta.bcf-button:hover{transform:translateY(-1px);box-shadow:0 9px 20px rgba(33,123,73,.34)!important;background:#1d6e41!important}'
+          + '.bstb-cta-note.bstb-cta-facts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin:11px 0 4px;font:600 13px/1.3 Montserrat,sans-serif;color:#155539}'
+          + '.bstb-cta-facts span{display:inline-flex;align-items:center;gap:5px}';
+        document.head.appendChild(cs);
+      }
+      if (cta && !document.querySelector('#bst-main-cta-frame .bstb-cta-note')) cta.insertAdjacentHTML('afterend', '<div class="bstb-cta-note bstb-cta-facts">'
+        + '<span>&#10003; Free</span><span>&#10003; No account needed</span><span>&#10003; Just your name and email</span></div>');
     }
 
     function slimB(b, d) {
@@ -1948,7 +2084,7 @@
       var hd = document.getElementById('bst-same-model-heading');
       if (same && hd && same.style.display !== 'none') {
         var srp = SEGMENT_TO_SLUG[l.segment];
-        hd.innerHTML = 'More Bestest-approved ' + escapeHtml(makeModel(l.make, plural(l.model)))
+        hd.innerHTML = escapeHtml(same.getAttribute('data-bst-heading') || ('More Bestest-approved ' + makeModel(l.make, plural(l.model))))
           + (srp && claim && claim.kind === 'model'
               ? ' <a class="bstb-all" href="' + escapeHtml(srp + '?model=' + encodeURIComponent(l.model)) + '">See all ' + claim.count + ' Bestest ' + escapeHtml(plural(l.model)) + ' &rsaquo;</a>' : '');
         [].forEach.call(same.querySelectorAll('.bst-sc-checks'), function (c) {
@@ -2055,6 +2191,8 @@
            cars, after the chart (and here after the questions), not ahead of them. */
         var cut = mFunnel(b, secs.funnel);
         if (cut) col.appendChild(cut);
+        var nt = mNotice(secs.notice);
+        if (nt) col.appendChild(nt);
       } else if (about) {
         [mListing(secs.listing), mWarranty(b, secs.warranty), mFeatures(secs.features, true), mTake(secs.says)].forEach(function (m) {
           if (m) about.parentNode.insertBefore(m, about);
@@ -2069,6 +2207,8 @@
         if (rs) (aw || bars || rel || about).insertAdjacentElement('afterend', rs);
         var cut = mFunnel(b, secs.funnel);
         if (cut) (rs || aw || bars || rel || about).insertAdjacentElement('afterend', cut);
+        var nt = mNotice(secs.notice);
+        if (nt) (cut || rs || aw || bars || rel || about).insertAdjacentElement('afterend', nt);
         // the generic three-bullet card (no bespoke trim/model text) repeats the funnel, so it goes
         if (about.querySelector('.bst-about-bullets') && secs.funnel) about.style.display = 'none';
       }

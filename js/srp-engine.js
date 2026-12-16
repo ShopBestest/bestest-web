@@ -345,6 +345,8 @@
     return null;
   }
   function defaultSort(pairs){var useServer=SERVER_COUNT>0&&!isQueryActive();pairs.sort(function(a,b){if(useServer){var ra=SERVER_RANK[a.data.href],rb=SERVER_RANK[b.data.href],ia=ra!==undefined,ib=rb!==undefined;if(ia&&ib)return ra-rb;if(ia!==ib)return ia?-1:1;}var aRich=a.data.photoCount>=15?1:0;var bRich=b.data.photoCount>=15?1:0;if(aRich!==bRich)return bRich-aRich;return b.data.photosModifiedTime-a.data.photosModifiedTime;});}
+  var HUB_DEALER_CAP=3;
+  function diversifyByDealer(pairs){var top=typeof PER_PAGE==='number'?PER_PAGE:24,picked=[],rest=[],n={};pairs.forEach(function(p){var k=String(p.data.dealer||'').toLowerCase();if(picked.length<top&&(n[k]||0)<HUB_DEALER_CAP){n[k]=(n[k]||0)+1;picked.push(p);}else rest.push(p);});return picked.concat(rest);}
   function sortItems(items){
     var pairs=items.map(function(rec){return {item:rec,data:rec};});
     if(sortKey==='distance-asc'){
@@ -353,8 +355,13 @@
       // (then by distance), so the city's own dealers lead page 1.
       var cityName=(window.BS_CITY&&window.BS_CITY.name)?String(window.BS_CITY.name).toLowerCase():null;
       if(origin){
-        pairs.forEach(function(p){var d=p.data;p._dist=(d.lat!=null&&d.lng!=null)?haversineMiles(origin.lat,origin.lng,d.lat,d.lng):Infinity;p._inCity=(cityName&&d.city&&d.city.toLowerCase()===cityName)?0:1;});
-        pairs.sort(function(a,b){if(a._inCity!==b._inCity)return a._inCity-b._inCity;if(a._dist!==b._dist)return a._dist-b._dist;return b.data.photosModifiedTime-a.data.photosModifiedTime;});
+        pairs.forEach(function(p){var d=p.data;p._dist=(d.lat!=null&&d.lng!=null)?haversineMiles(origin.lat,origin.lng,d.lat,d.lng):Infinity;p._inCity=(cityName&&d.city&&d.city.toLowerCase()===cityName)?0:1;p._noPhoto=d.photoCount>0?0:1;});
+        // 12/7, the same comparator as nearest_cars.order (pipeline), so the served cards and this list agree:
+        // cars with no photos last, then the city's own dealers, then nearest, then freshest photos, then the URL.
+        pairs.sort(function(a,b){if(cityName&&a._noPhoto!==b._noPhoto)return a._noPhoto-b._noPhoto;if(a._inCity!==b._inCity)return a._inCity-b._inCity;if(a._dist!==b._dist)return a._dist-b._dist;if(a.data.photosModifiedTime!==b.data.photosModifiedTime)return b.data.photosModifiedTime-a.data.photosModifiedTime;return a.data.href<b.data.href?-1:(a.data.href>b.data.href?1:0);});
+        // A city hub (a city page with no make, model, type or price scope) leads with at most HUB_DEALER_CAP cars
+        // per dealer in its first PER_PAGE, so one big store cannot fill page 1 (nearest_cars.diversify).
+        if(cityName&&!isScoped()&&!NATIVE_SEGMENT&&!isQueryActive())pairs=diversifyByDealer(pairs);
         return pairs.map(function(p){return p.item;});
       }
       defaultSort(pairs);

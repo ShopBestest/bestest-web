@@ -21,7 +21,7 @@
   var STORAGE_COVERAGE_SEEN = 'bst_coverage_notice_seen';
   // GA4 audience band, written whenever the visitor's location resolves and read by the
   // site-head gtag config on every later page load (user property `audience`). Bands are
-  // distance from Newport Coast: local <=50 mi, socal <=150 mi, us, or non_us (Worker ?geo
+  // distance from Newport Coast: local <=COVERAGE_RADIUS_MI (60 mi from 12/9, 50 before), socal <=150 mi, us, or non_us (Worker ?geo
   // said the country is not US). Defines "locals vs the rest" from what the site itself
   // knows about the visitor instead of GA4's own IP city, which disagrees with Cloudflare's.
   var STORAGE_AUDIENCE = 'bst_audience';
@@ -35,7 +35,10 @@
   // an informational "outside coverage" note — it never filters inventory. 50 mi (was 30)
   // because carrier IPs for OC phones geolocate to the gateway city, often Los Angeles at
   // ~38 mi, which tripped the overlay for in-area visitors on cellular (10/28).
-  var COVERAGE_CENTER_LAT = 33.5943, COVERAGE_CENTER_LNG = -117.8334, COVERAGE_RADIUS_MI = 50;
+  // 60 mi (was 50) on 12/9: Los Angeles hits at 51-60 mi grew from 2 to 6 a fortnight, the
+  // trigger set in the 11/11 readout. The GA4 `local` band below uses the same radius, so
+  // from 12/9 `local` means <=60 mi.
+  var COVERAGE_CENTER_LAT = 33.5943, COVERAGE_CENTER_LNG = -117.8334, COVERAGE_RADIUS_MI = 60;
 
   var PIN_SVG = '<svg class="bst-zip-pin" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
   var DETECT_PIN_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
