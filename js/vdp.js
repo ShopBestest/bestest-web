@@ -1356,6 +1356,23 @@
       return out;
     }
   
+    function readServedSimilar() {
+      var box = document.querySelector('.bst-sim-served');
+      if (!box) return null;
+      var h = box.querySelector('h2'), items = [];
+      [].forEach.call(box.querySelectorAll('a[data-vin]'), function (a) {
+        var slug = (a.getAttribute('href') || '').replace(/^\/used\//, '');
+        items.push({
+          vin: a.getAttribute('data-vin'), slug: slug, name: a.getAttribute('data-name') || '',
+          price: parseFloat(a.getAttribute('data-price')) || 0, miles: parseFloat(a.getAttribute('data-miles')) || 0,
+          hero: a.getAttribute('data-hero') || '', dealer: a.getAttribute('data-dealer') || ''
+        });
+      });
+      box.parentNode.removeChild(box);
+      if (!h || items.length < MIN_RESULTS) return null;
+      return { heading: (h.textContent || '').trim(), items: items };
+    }
+
     function pickRandom(arr, n) {
       var a = arr.slice();
       var result = [];
@@ -1367,7 +1384,7 @@
     }
   
     function scCardHTML(item) {
-      var name   = [item.year, item.make, item.model, item.trim].filter(Boolean).join(' ');
+      var name   = item.name || [item.year, item.make, item.model, item.trim].filter(Boolean).join(' ');
       var dealer = dealerDisplay((item.dealer || '').replace(/, CA$/i, ''));
       var miles  = item.miles ? Math.round(item.miles).toLocaleString('en-US') + ' mi' : '';
       var price  = item.price ? '$' + Math.round(item.price).toLocaleString('en-US') : '';
@@ -1413,8 +1430,31 @@
       var segRow       = document.getElementById('bst-same-segment-row');
       var segHeading   = document.getElementById('bst-same-segment-heading');
   
-      var modelPool = readItemsFromList('.bst-same-model-list');
-      if (modelPool.length === 0) {
+      /* 12/16 (Jason: "lead with as similar as possible ... customize the header to be as accurate as possible ... what's
+         best for seo/geo"): the pipeline picks the five cars most like this one and serves them at the foot of
+         facts-html (.bst-sim-served, hidden by class), an h2 that names them plus five plain links, so crawlers read
+         both. Here they become the photo row in that order (no random draw) under that heading, and the served copy is
+         removed. Nothing served (switch off, too few alike cars) = the Webflow hidden list as before. */
+      var served = readServedSimilar();
+      if (served && modelRow && modelSection) {
+        if (modelHeading && modelHeading.tagName !== 'H2') {
+          var h2 = document.createElement('h2');
+          h2.id = modelHeading.id;
+          h2.setAttribute('style', modelHeading.getAttribute('style') || '');
+          h2.style.marginTop = '0';
+          h2.style.fontFamily = "'Montserrat',sans-serif";
+          h2.style.lineHeight = '1.3';
+          modelHeading.parentNode.replaceChild(h2, modelHeading);
+          modelHeading = h2;
+        }
+        if (modelHeading) modelHeading.textContent = served.heading;
+        modelSection.setAttribute('data-bst-heading', served.heading);
+        modelRow.innerHTML = served.items.map(scCardHTML).join('');
+        modelSection.style.display = '';
+      }
+
+      var modelPool = served ? [] : readItemsFromList('.bst-same-model-list');
+      if (!served && modelPool.length === 0) {
         modelPool = readItemsFromList('.best-same-model-list');
       }
   
@@ -2044,7 +2084,7 @@
       var hd = document.getElementById('bst-same-model-heading');
       if (same && hd && same.style.display !== 'none') {
         var srp = SEGMENT_TO_SLUG[l.segment];
-        hd.innerHTML = 'More Bestest-approved ' + escapeHtml(makeModel(l.make, plural(l.model)))
+        hd.innerHTML = escapeHtml(same.getAttribute('data-bst-heading') || ('More Bestest-approved ' + makeModel(l.make, plural(l.model))))
           + (srp && claim && claim.kind === 'model'
               ? ' <a class="bstb-all" href="' + escapeHtml(srp + '?model=' + encodeURIComponent(l.model)) + '">See all ' + claim.count + ' Bestest ' + escapeHtml(plural(l.model)) + ' &rsaquo;</a>' : '');
         [].forEach.call(same.querySelectorAll('.bst-sc-checks'), function (c) {
