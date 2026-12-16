@@ -293,7 +293,7 @@
       var st = document.createElement('style');
       st.id = 'bst-gal-css';
       st.textContent = '.slider-3 .w-slider-arrow-left,.slider-3 .w-slider-arrow-right{top:50%!important;bottom:auto!important;height:56px!important;width:38px!important;margin:-28px 0 0!important;'
-        + 'display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.9)!important;color:#0E1523!important;box-shadow:0 1px 5px rgba(0,0,0,.2);z-index:4}'
+        + 'display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.75)!important;color:#0E1523!important;box-shadow:0 1px 4px rgba(0,0,0,.16);z-index:4}'
         + '.slider-3 .w-slider-arrow-left{left:0!important;right:auto!important;border-radius:0 10px 10px 0}'
         + '.slider-3 .w-slider-arrow-right{right:0!important;left:auto!important;border-radius:10px 0 0 10px}'
         + '.slider-3 .w-slider-arrow-left:hover,.slider-3 .w-slider-arrow-right:hover{background:#fff!important}'
