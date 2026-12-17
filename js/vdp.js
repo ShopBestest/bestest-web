@@ -1246,10 +1246,11 @@
       '.navbar-2,.navbar-2 .navbar-wrapper{position:relative !important;top:auto !important}',
       'body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}',
       'html body #bst-slim-bar.bsb-phone{display:block;padding:4px 16px 9px;gap:0}',
-      '#bst-slim-bar.bsb-phone .bsb-row{display:flex;align-items:center;min-width:0}',
-      'html body #bst-slim-bar.bsb-phone .bsb-row .bsb-title{flex:0 1 auto;min-width:0}',
-      '#bst-slim-bar.bsb-phone .bsb-seal{flex:none;display:block;width:24px;height:24px;box-sizing:content-box;padding:8px;margin:-8px -8px -8px -1px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}',
-      '#bst-slim-bar.bsb-phone .bsb-seal svg{width:24px;height:24px;display:block}',
+      '#bst-slim-bar.bsb-phone .bsb-body{display:flex;align-items:center;gap:10px;min-width:0}',
+      '#bst-slim-bar.bsb-phone .bsb-nm{flex:0 1 auto;min-width:0}',
+      '#bst-slim-bar.bsb-phone .bsb-seal{flex:none;display:block;height:40px;padding:0;margin:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+      '#bst-slim-bar.bsb-phone .bsb-seal svg{height:40px;width:auto;display:block}',
+      '#bst-slim-bar.bsb-phone.bsb-seal-left .bsb-seal{order:-1}',
       'html body #bst-slim-bar.bsb-phone .bsb-back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-left:-4px;padding-right:12px;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 15px/1 Montserrat,sans-serif;color:#217b49;text-decoration:none}',
       'html body #bst-slim-bar.bsb-phone .bsb-back svg{width:20px;height:20px;flex:none}',
       'html body #bst-slim-bar.bsb-phone .bsb-title{display:block !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;font:700 16px/1.25 Montserrat,sans-serif !important;color:#0E1523}',
@@ -1276,8 +1277,8 @@
       var top = document.createElement('div');
       top.id = 'bst-slim-bar'; top.className = 'bsb-phone';
       top.innerHTML = '<a class="bsb-back" href="' + escapeHtml(backHref) + '">' + BACK_CHEVRON + escapeHtml(backLabel) + '</a>'
-        + '<div class="bsb-row"><div class="bsb-title">' + escapeHtml([d.year, d.make, d.model, d.trim].filter(Boolean).join(' ')) + '</div></div>'
-        + '<div class="bsb-meta">' + escapeHtml([fmtPrice(d.price), d.miles ? fmtMiles(d.miles) + ' mi' : ''].filter(Boolean).join(' · ')) + '</div>';
+        + '<div class="bsb-body"><div class="bsb-nm"><div class="bsb-title">' + escapeHtml([d.year, d.make, d.model, d.trim].filter(Boolean).join(' ')) + '</div>'
+        + '<div class="bsb-meta">' + escapeHtml([fmtPrice(d.price), d.miles ? fmtMiles(d.miles) + ' mi' : ''].filter(Boolean).join(' · ')) + '</div></div></div>';
       var bottom = document.createElement('div');
       bottom.id = 'bst-cta-bar';
       bottom.innerHTML = '<a class="bsb-cta" id="bst-slim-cta" data-bst-track="slim_cta" data-bst-vin="' + escapeHtml(d.vin) + '" data-bst-dealer="' + escapeHtml(d.dealerName)
@@ -1293,9 +1294,10 @@
         else window.location.href = backHref;
       });
 
-      /* 12/17 (Jason): the Bestest-approved wreath as a small badge right after the car's name, cloned from the
-         approved panel once lead-form.js has drawn it (same as the cut card). A long name truncates before the badge,
-         so the badge always shows. Tapping it scrolls back to that panel. */
+      /* 12/17 (Jason): the Bestest-approved wreath as a badge as tall as the name + price/miles lines, right after
+         them (class bsb-seal-left puts it ahead of them), cloned from the approved panel once lead-form.js has drawn
+         it (same as the cut card). A long name truncates before the badge, so it always shows. Tapping it scrolls
+         back to that panel. */
       var sealTries = 0;
       (function seal() {
         var src = document.querySelector('.bst-award .bst-award-seal svg');
@@ -1308,7 +1310,7 @@
             if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
             if (typeof gtag === 'function') gtag('event', 'sticky_seal_click', {});
           });
-          top.querySelector('.bsb-row').appendChild(btn);
+          top.querySelector('.bsb-body').appendChild(btn);
         } else if (!src && sealTries++ < 20) setTimeout(seal, 300);
       })();
 
