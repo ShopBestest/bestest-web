@@ -1248,8 +1248,11 @@
       'html body #bst-slim-bar.bsb-phone{display:block;padding:4px 16px 9px;gap:0}',
       '#bst-slim-bar.bsb-phone .bsb-body{display:flex;align-items:center;gap:10px;min-width:0}',
       '#bst-slim-bar.bsb-phone .bsb-nm{flex:0 1 auto;min-width:0}',
-      '#bst-slim-bar.bsb-phone .bsb-seal{flex:none;display:block;height:40px;padding:0;margin:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}',
-      '#bst-slim-bar.bsb-phone .bsb-seal svg{height:40px;width:auto;display:block}',
+      /* optical alignment (12/17): the wreath's ink is centered on the text's cap-top-to-baseline span (name caps to
+         price baseline, 33.7px at these sizes) with ~1px round-shape overshoot top and bottom, not on the line boxes,
+         whose descender space below the price would sit it ~1px low */
+      '#bst-slim-bar.bsb-phone .bsb-seal{flex:none;display:block;height:41px;padding:0;margin:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transform:translateY(-1px)}',
+      '#bst-slim-bar.bsb-phone .bsb-seal svg{height:41px;width:auto;display:block}',
       '#bst-slim-bar.bsb-phone.bsb-seal-left .bsb-seal{order:-1}',
       'html body #bst-slim-bar.bsb-phone .bsb-back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-left:-4px;padding-right:12px;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 15px/1 Montserrat,sans-serif;color:#217b49;text-decoration:none}',
       'html body #bst-slim-bar.bsb-phone .bsb-back svg{width:20px;height:20px;flex:none}',
