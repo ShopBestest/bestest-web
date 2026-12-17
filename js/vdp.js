@@ -1319,20 +1319,22 @@
       })();
       window.addEventListener('resize', fitSeal);
 
-      /* each bar shows once its marker has scrolled above the screen */
-      var showWhenAbove = function (el, bar) {
-        if (!el) return;
-        var io = new IntersectionObserver(function (entries) {
-          entries.forEach(function (en) {
-            var on = en.boundingClientRect.bottom < 0;
-            if (on && bar === top) fitSeal();   // the short name has landed by now
-            bar.classList.toggle('bsb-visible', on);
-          });
-        }, { threshold: 0 });
-        io.observe(el);
+      /* each bar shows once its marker has scrolled above the screen. Checked on every scroll frame, not with an
+         IntersectionObserver: a fast flick can carry a small marker from below the screen to above it between two
+         observer checks, and then the bar never came in (12/17, seen on the live CR-V page). */
+      var infoMark = document.querySelector('.bstb-rail-miles') || document.querySelector('h1');
+      var pending = false;
+      var place = function () {
+        pending = false;
+        var topOn = !!infoMark && infoMark.getBoundingClientRect().bottom < 0;
+        if (topOn && !top.classList.contains('bsb-visible')) fitSeal();   // the short name has landed by now
+        top.classList.toggle('bsb-visible', topOn);
+        bottom.classList.toggle('bsb-visible', !!mainCta && mainCta.getBoundingClientRect().bottom < 0);
       };
-      showWhenAbove(document.querySelector('.bstb-rail-miles') || document.querySelector('h1'), top);
-      showWhenAbove(mainCta, bottom);
+      var queue = function () { if (!pending) { pending = true; requestAnimationFrame(place); } };
+      window.addEventListener('scroll', queue, { passive: true });
+      window.addEventListener('resize', queue);
+      place();
     }
 
     /* ── Slim sticky bar ── */
