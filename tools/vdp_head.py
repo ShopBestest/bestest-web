@@ -68,22 +68,26 @@ def build(check=False):
         if '</' in text:
             sys.exit('vdp_head.py: "</" in %s would close the <style> tag' % name)
     style = minify(SLIDER_CSS + css + '\n' + facts)
+    # 2026-12-16 (Jason): no HTML comments in the served head; crawlers read them as page text. Notes stay here.
     head = '\n'.join([
         '<meta property="og:image" content="%s">' % wf('hero-image-url'),
         '<meta property="og:image:secure_url" content="%s">' % wf('hero-image-url'),
         '',
         # No canonical here (2026-11-30): Webflow already writes one from the page URL, and a second copy
         # is a standing risk of conflicting canonicals (Gemini review of the ChatGPT feed tag, 11/30).
-        '<!-- Phase 4 (2026-10-24): hero photo preload (hero-srcset = Airtable hero_srcset) -->',
+        # Phase 4 (2026-10-24): hero photo preload (hero-srcset = Airtable hero_srcset)
         '<link rel="preconnect" href="https://res.cloudinary.com">',
         '<link rel="preload" as="image" fetchpriority="high" imagesrcset="%s" imagesizes="%s">' % (wf('hero-srcset'), HERO_SIZES),
         '',
-        '<!-- VDP styles: bestest-web css/vdp.css, inlined by tools/vdp_head.py. Edit the source, rebuild, repaste. -->',
+        # VDP styles: css/vdp.css, inlined here. Edit the source, rebuild, repaste.
         '<style id="bst-vdp-css">%s</style>' % style,
         '',
-        '<!-- VDP data block (pattern B phase 3, 2026-10-24): vdp_json from vdp_render.py, read by vdp.js + lead-form.js. Empty on cars without one. -->',
+        # VDP data block (pattern B phase 3, 2026-10-24): vdp_json from vdp_render.py, read by vdp.js + lead-form.js.
+        # Empty on cars without one.
         '<script type="application/json" id="bst-vdp-data">%s</script>' % wf('vdp-json'),
     ])
+    if '<!--' in head:
+        sys.exit('vdp_head.py: an HTML comment in the head would be served to every crawler; keep notes in this file')
     if len(head) > LIMIT:
         sys.exit('over the Webflow custom-code limit')
     out = ROOT / 'dist/vdp-head.html'
