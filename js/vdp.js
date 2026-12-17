@@ -1245,11 +1245,11 @@
     var PHONE_BARS_CSS = [
       '.navbar-2,.navbar-2 .navbar-wrapper{position:relative !important;top:auto !important}',
       'body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}',
-      'html body #bst-slim-bar.bsb-phone{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:4px 16px 9px;gap:0 12px}',
-      '#bst-slim-bar.bsb-phone .bsb-info{min-width:0}',
-      '#bst-slim-bar.bsb-phone .bsb-seal{display:block;width:46px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}',
-      '#bst-slim-bar.bsb-phone .bsb-seal svg{width:46px;height:auto;display:block}',
-      '#bst-slim-bar.bsb-phone.bsb-nowreath .bsb-seal{display:none}',
+      'html body #bst-slim-bar.bsb-phone{display:block;padding:4px 16px 9px;gap:0}',
+      '#bst-slim-bar.bsb-phone .bsb-row{display:flex;align-items:center;min-width:0}',
+      'html body #bst-slim-bar.bsb-phone .bsb-row .bsb-title{flex:0 1 auto;min-width:0}',
+      '#bst-slim-bar.bsb-phone .bsb-seal{flex:none;display:block;width:24px;height:24px;box-sizing:content-box;padding:8px;margin:-8px -8px -8px -1px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+      '#bst-slim-bar.bsb-phone .bsb-seal svg{width:24px;height:24px;display:block}',
       'html body #bst-slim-bar.bsb-phone .bsb-back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-left:-4px;padding-right:12px;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 15px/1 Montserrat,sans-serif;color:#217b49;text-decoration:none}',
       'html body #bst-slim-bar.bsb-phone .bsb-back svg{width:20px;height:20px;flex:none}',
       'html body #bst-slim-bar.bsb-phone .bsb-title{display:block !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;font:700 16px/1.25 Montserrat,sans-serif !important;color:#0E1523}',
@@ -1275,9 +1275,9 @@
 
       var top = document.createElement('div');
       top.id = 'bst-slim-bar'; top.className = 'bsb-phone';
-      top.innerHTML = '<div class="bsb-info"><a class="bsb-back" href="' + escapeHtml(backHref) + '">' + BACK_CHEVRON + escapeHtml(backLabel) + '</a>'
-        + '<div class="bsb-title">' + escapeHtml([d.year, d.make, d.model, d.trim].filter(Boolean).join(' ')) + '</div>'
-        + '<div class="bsb-meta">' + escapeHtml([fmtPrice(d.price), d.miles ? fmtMiles(d.miles) + ' mi' : ''].filter(Boolean).join(' · ')) + '</div></div>';
+      top.innerHTML = '<a class="bsb-back" href="' + escapeHtml(backHref) + '">' + BACK_CHEVRON + escapeHtml(backLabel) + '</a>'
+        + '<div class="bsb-row"><div class="bsb-title">' + escapeHtml([d.year, d.make, d.model, d.trim].filter(Boolean).join(' ')) + '</div></div>'
+        + '<div class="bsb-meta">' + escapeHtml([fmtPrice(d.price), d.miles ? fmtMiles(d.miles) + ' mi' : ''].filter(Boolean).join(' · ')) + '</div>';
       var bottom = document.createElement('div');
       bottom.id = 'bst-cta-bar';
       bottom.innerHTML = '<a class="bsb-cta" id="bst-slim-cta" data-bst-track="slim_cta" data-bst-vin="' + escapeHtml(d.vin) + '" data-bst-dealer="' + escapeHtml(d.dealerName)
@@ -1293,14 +1293,9 @@
         else window.location.href = backHref;
       });
 
-      /* 12/17 (Jason): the Bestest-approved wreath on the right, cloned from the approved panel once lead-form.js has
-         drawn it (same as the cut card). Tapping it scrolls back to that panel. It only shows when the name fits on
-         one line beside it; a long name keeps the full width instead (checked each time the bar comes in). */
-      var fitSeal = function () {
-        var t = top.querySelector('.bsb-title');
-        top.classList.remove('bsb-nowreath');
-        if (t && top.querySelector('.bsb-seal') && t.scrollWidth > t.clientWidth + 1) top.classList.add('bsb-nowreath');
-      };
+      /* 12/17 (Jason): the Bestest-approved wreath as a small badge right after the car's name, cloned from the
+         approved panel once lead-form.js has drawn it (same as the cut card). A long name truncates before the badge,
+         so the badge always shows. Tapping it scrolls back to that panel. */
       var sealTries = 0;
       (function seal() {
         var src = document.querySelector('.bst-award .bst-award-seal svg');
@@ -1313,21 +1308,21 @@
             if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
             if (typeof gtag === 'function') gtag('event', 'sticky_seal_click', {});
           });
-          top.appendChild(btn);
-          fitSeal();
+          top.querySelector('.bsb-row').appendChild(btn);
         } else if (!src && sealTries++ < 20) setTimeout(seal, 300);
       })();
-      window.addEventListener('resize', fitSeal);
 
       /* each bar shows once its marker has scrolled above the screen. Checked on every scroll frame, not with an
          IntersectionObserver: a fast flick can carry a small marker from below the screen to above it between two
          observer checks, and then the bar never came in (12/17, seen on the live CR-V page). */
-      var infoMark = document.querySelector('.bstb-rail-miles') || document.querySelector('h1');
+      /* The top bar's marker is the last line of the price block (location, else miles), looked up on every check:
+         pattern B draws those lines after this runs, and a marker fixed at mount fell back to the H1, so the bar came
+         in while the price was still on screen (Jason 12/17, "coming in a little early"). */
       var pending = false;
       var place = function () {
         pending = false;
+        var infoMark = document.querySelector('.bstb-rail-loc') || document.querySelector('.bstb-rail-miles') || document.querySelector('h1');
         var topOn = !!infoMark && infoMark.getBoundingClientRect().bottom < 0;
-        if (topOn && !top.classList.contains('bsb-visible')) fitSeal();   // the short name has landed by now
         top.classList.toggle('bsb-visible', topOn);
         bottom.classList.toggle('bsb-visible', !!mainCta && mainCta.getBoundingClientRect().bottom < 0);
       };
