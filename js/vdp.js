@@ -1245,8 +1245,12 @@
     var PHONE_BARS_CSS = [
       '.navbar-2,.navbar-2 .navbar-wrapper{position:relative !important;top:auto !important}',
       'body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}',
-      'html body #bst-slim-bar.bsb-phone{display:block;padding:4px 16px 9px;gap:0}',
-      'html body #bst-slim-bar.bsb-phone .bsb-back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-left:-4px;padding-right:12px;font:700 15px/1 Montserrat,sans-serif;color:#217b49;text-decoration:none}',
+      'html body #bst-slim-bar.bsb-phone{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:4px 16px 9px;gap:0 12px}',
+      '#bst-slim-bar.bsb-phone .bsb-info{min-width:0}',
+      '#bst-slim-bar.bsb-phone .bsb-seal{display:block;width:46px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+      '#bst-slim-bar.bsb-phone .bsb-seal svg{width:46px;height:auto;display:block}',
+      '#bst-slim-bar.bsb-phone.bsb-nowreath .bsb-seal{display:none}',
+      'html body #bst-slim-bar.bsb-phone .bsb-back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-left:-4px;padding-right:12px;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 15px/1 Montserrat,sans-serif;color:#217b49;text-decoration:none}',
       'html body #bst-slim-bar.bsb-phone .bsb-back svg{width:20px;height:20px;flex:none}',
       'html body #bst-slim-bar.bsb-phone .bsb-title{display:block !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;font:700 16px/1.25 Montserrat,sans-serif !important;color:#0E1523}',
       'html body #bst-slim-bar.bsb-phone .bsb-meta{display:block !important;white-space:nowrap !important;font:500 14px/1.3 Montserrat,sans-serif !important;color:#333;margin-top:2px}',
@@ -1266,14 +1270,14 @@
       var crumbBack = document.querySelector('.bst-crumb .bst-crumb-back');
       var links = document.querySelectorAll('.bst-crumb a.bst-crumb-link');
       var modelLink = !crumbBack && links.length ? links[links.length - 1] : null;
-      var backLabel = crumbBack ? 'Back to results' : modelLink ? 'All used ' + plural(modelLink.textContent.trim()) : 'All used cars';
+      var backLabel = crumbBack ? 'Back to results' : modelLink ? 'All used ' + plural(d.model || modelLink.textContent.trim()) : 'All used cars';   // 'GLC models', not 'Mercedes-Benz GLC models'
       var backHref = crumbBack ? crumbBack.getAttribute('href') : modelLink ? modelLink.getAttribute('href') : '/used-cars';
 
       var top = document.createElement('div');
       top.id = 'bst-slim-bar'; top.className = 'bsb-phone';
-      top.innerHTML = '<a class="bsb-back" href="' + escapeHtml(backHref) + '">' + BACK_CHEVRON + escapeHtml(backLabel) + '</a>'
+      top.innerHTML = '<div class="bsb-info"><a class="bsb-back" href="' + escapeHtml(backHref) + '">' + BACK_CHEVRON + escapeHtml(backLabel) + '</a>'
         + '<div class="bsb-title">' + escapeHtml([d.year, d.make, d.model, d.trim].filter(Boolean).join(' ')) + '</div>'
-        + '<div class="bsb-meta">' + escapeHtml([fmtPrice(d.price), d.miles ? fmtMiles(d.miles) + ' mi' : ''].filter(Boolean).join(' · ')) + '</div>';
+        + '<div class="bsb-meta">' + escapeHtml([fmtPrice(d.price), d.miles ? fmtMiles(d.miles) + ' mi' : ''].filter(Boolean).join(' · ')) + '</div></div>';
       var bottom = document.createElement('div');
       bottom.id = 'bst-cta-bar';
       bottom.innerHTML = '<a class="bsb-cta" id="bst-slim-cta" data-bst-track="slim_cta" data-bst-vin="' + escapeHtml(d.vin) + '" data-bst-dealer="' + escapeHtml(d.dealerName)
@@ -1289,11 +1293,41 @@
         else window.location.href = backHref;
       });
 
+      /* 12/17 (Jason): the Bestest-approved wreath on the right, cloned from the approved panel once lead-form.js has
+         drawn it (same as the cut card). Tapping it scrolls back to that panel. It only shows when the name fits on
+         one line beside it; a long name keeps the full width instead (checked each time the bar comes in). */
+      var fitSeal = function () {
+        var t = top.querySelector('.bsb-title');
+        top.classList.remove('bsb-nowreath');
+        if (t && top.querySelector('.bsb-seal') && t.scrollWidth > t.clientWidth + 1) top.classList.add('bsb-nowreath');
+      };
+      var sealTries = 0;
+      (function seal() {
+        var src = document.querySelector('.bst-award .bst-award-seal svg');
+        if (src && !top.querySelector('.bsb-seal')) {
+          var btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'bsb-seal'; btn.setAttribute('aria-label', 'Bestest approved: see why');
+          btn.appendChild(src.cloneNode(true));
+          btn.addEventListener('click', function () {
+            var panel = document.querySelector('.bst-award');
+            if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (typeof gtag === 'function') gtag('event', 'sticky_seal_click', {});
+          });
+          top.appendChild(btn);
+          fitSeal();
+        } else if (!src && sealTries++ < 20) setTimeout(seal, 300);
+      })();
+      window.addEventListener('resize', fitSeal);
+
       /* each bar shows once its marker has scrolled above the screen */
       var showWhenAbove = function (el, bar) {
         if (!el) return;
         var io = new IntersectionObserver(function (entries) {
-          entries.forEach(function (en) { bar.classList.toggle('bsb-visible', en.boundingClientRect.bottom < 0); });
+          entries.forEach(function (en) {
+            var on = en.boundingClientRect.bottom < 0;
+            if (on && bar === top) fitSeal();   // the short name has landed by now
+            bar.classList.toggle('bsb-visible', on);
+          });
         }, { threshold: 0 });
         io.observe(el);
       };
