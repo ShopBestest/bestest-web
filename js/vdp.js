@@ -1234,10 +1234,83 @@
       if (anchor) anchor.parentNode.insertBefore(bf, anchor);
     }
   
+    /* ── Phone bars (12/17, the CarGurus pattern) ──
+       Phones split the slim bar in two. Top: a thin info bar (back link, name, price · miles) that slides in once the
+       name/price/miles block has scrolled off; the logo header stops sticking, so the top of the screen goes to the car.
+       Bottom: the Check availability button, full width where the thumb is, once the main button box has scrolled off.
+       The back link follows the crumb: "Back to results" (history.back, same as the crumb) after one of our lists, else
+       "All used {model}s", the crumb's last link. The button keeps #bst-slim-cta, so lead-form.js, ask-jason.js, the
+       unconfirmed relabel and the slim_cta GA event all work unchanged. Desktop keeps the one top bar.
+       Styles ride here, not in css/vdp.css (pasted into the template head), so a pin bump alone ships them. */
+    var PHONE_BARS_CSS = [
+      '.navbar-2,.navbar-2 .navbar-wrapper{position:relative !important;top:auto !important}',
+      'body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}',
+      'html body #bst-slim-bar.bsb-phone{display:block;padding:4px 16px 9px;gap:0}',
+      'html body #bst-slim-bar.bsb-phone .bsb-back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-left:-4px;padding-right:12px;font:700 15px/1 Montserrat,sans-serif;color:#217b49;text-decoration:none}',
+      'html body #bst-slim-bar.bsb-phone .bsb-back svg{width:20px;height:20px;flex:none}',
+      'html body #bst-slim-bar.bsb-phone .bsb-title{display:block !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;font:700 16px/1.25 Montserrat,sans-serif !important;color:#0E1523}',
+      'html body #bst-slim-bar.bsb-phone .bsb-meta{display:block !important;white-space:nowrap !important;font:500 14px/1.3 Montserrat,sans-serif !important;color:#333;margin-top:2px}',
+      '#bst-cta-bar{position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#fff;border-top:1px solid #e4e1d7;box-shadow:0 -2px 10px rgba(0,0,0,.07);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));transform:translateY(110%);transition:transform .2s ease-out}',
+      '#bst-cta-bar.bsb-visible{transform:none}',
+      '#bst-cta-bar .bsb-cta{display:block;box-sizing:border-box;width:100%;text-align:center;background:#217b49;color:#fff !important;font:700 16px/1.2 Montserrat,sans-serif;padding:15px 16px;border-radius:8px;text-decoration:none}',
+      '@media (prefers-reduced-motion:reduce){#bst-slim-bar,#bst-cta-bar{transition:none !important}}'
+    ].join('');
+    var BACK_CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+
+    function mountPhoneBars(d, mainCta) {
+      if (!document.getElementById('bst-phone-bars-css')) {
+        var st = document.createElement('style'); st.id = 'bst-phone-bars-css'; st.textContent = PHONE_BARS_CSS;
+        document.head.appendChild(st);
+      }
+      /* back target: the crumb already decided (crumb IIFE above runs first) */
+      var crumbBack = document.querySelector('.bst-crumb .bst-crumb-back');
+      var links = document.querySelectorAll('.bst-crumb a.bst-crumb-link');
+      var modelLink = !crumbBack && links.length ? links[links.length - 1] : null;
+      var backLabel = crumbBack ? 'Back to results' : modelLink ? 'All used ' + plural(modelLink.textContent.trim()) : 'All used cars';
+      var backHref = crumbBack ? crumbBack.getAttribute('href') : modelLink ? modelLink.getAttribute('href') : '/used-cars';
+
+      var top = document.createElement('div');
+      top.id = 'bst-slim-bar'; top.className = 'bsb-phone';
+      top.innerHTML = '<a class="bsb-back" href="' + escapeHtml(backHref) + '">' + BACK_CHEVRON + escapeHtml(backLabel) + '</a>'
+        + '<div class="bsb-title">' + escapeHtml([d.year, d.make, d.model, d.trim].filter(Boolean).join(' ')) + '</div>'
+        + '<div class="bsb-meta">' + escapeHtml([fmtPrice(d.price), d.miles ? fmtMiles(d.miles) + ' mi' : ''].filter(Boolean).join(' · ')) + '</div>';
+      var bottom = document.createElement('div');
+      bottom.id = 'bst-cta-bar';
+      bottom.innerHTML = '<a class="bsb-cta" id="bst-slim-cta" data-bst-track="slim_cta" data-bst-vin="' + escapeHtml(d.vin) + '" data-bst-dealer="' + escapeHtml(d.dealerName)
+        + '" href="' + escapeHtml(d.vdpUrl || '#') + '" target="_blank" rel="noopener">Check availability →</a>';
+      document.body.appendChild(top);
+      document.body.appendChild(bottom);
+
+      top.querySelector('.bsb-back').addEventListener('click', function (e) {
+        if (typeof gtag === 'function') gtag('event', 'back_link_click', { source: 'sticky_back', list: crumbBack ? 'results' : 'model' });
+        if (!crumbBack || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;   // model link: a plain link
+        e.preventDefault();
+        if (window.history.length > 1) window.history.back();   // return to exact scroll/filters, as the crumb does
+        else window.location.href = backHref;
+      });
+
+      /* each bar shows once its marker has scrolled above the screen */
+      var showWhenAbove = function (el, bar) {
+        if (!el) return;
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) { bar.classList.toggle('bsb-visible', en.boundingClientRect.bottom < 0); });
+        }, { threshold: 0 });
+        io.observe(el);
+      };
+      showWhenAbove(document.querySelector('.bstb-rail-miles') || document.querySelector('h1'), top);
+      showWhenAbove(mainCta, bottom);
+    }
+
     /* ── Slim sticky bar ── */
     function mountSlimBar(d) {
       var existing = document.getElementById('bst-slim-bar');
       if (existing) existing.remove();
+      var oldCtaBar = document.getElementById('bst-cta-bar');
+      if (oldCtaBar) oldCtaBar.remove();
+      if (window.matchMedia && window.matchMedia('(max-width: 600px)').matches) {
+        mountPhoneBars(d, document.getElementById('bst-main-cta-frame'));
+        return;
+      }
       var milesStr   = fmtMiles(d.miles);
       var priceStr   = fmtPrice(d.price);
       var titleText  = [d.year, d.make, d.model, d.trim].filter(Boolean).join(' ');
@@ -2175,7 +2248,8 @@
     function slimB(b, d) {
       var t = document.querySelector('#bst-slim-bar .bsb-title'), m = document.querySelector('#bst-slim-bar .bsb-meta');
       if (t && b.listing.short_name) t.textContent = b.listing.short_name;
-      if (m) m.textContent = [fmtPrice(d.price), d.miles ? fmtMiles(d.miles) + ' mi' : '', d.dealerCity].filter(Boolean).join(' · ');
+      var phone = document.querySelector('#bst-slim-bar.bsb-phone');   // phone bar: name, price · miles (no city)
+      if (m) m.textContent = [fmtPrice(d.price), d.miles ? fmtMiles(d.miles) + ' mi' : '', phone ? '' : d.dealerCity].filter(Boolean).join(' · ');
     }
 
     function h1B(b) {
