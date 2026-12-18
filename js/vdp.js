@@ -291,14 +291,15 @@
     if (!slider || !mask || slider.querySelector('.bst-gal-count')) return;
     if (!document.getElementById('bst-gal-css')) {
       var st = document.createElement('style');
+      /* 12/17 (Jason: arrows "a little much"): matched to CarGurus: 44px square, half see-through, no shadow, bigger thinner chevron */
       st.id = 'bst-gal-css';
-      st.textContent = '.slider-3 .w-slider-arrow-left,.slider-3 .w-slider-arrow-right{top:50%!important;bottom:auto!important;height:56px!important;width:38px!important;margin:-28px 0 0!important;'
-        + 'display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.75)!important;color:#0E1523!important;box-shadow:0 1px 4px rgba(0,0,0,.16);z-index:4}'
-        + '.slider-3 .w-slider-arrow-left{left:0!important;right:auto!important;border-radius:0 10px 10px 0}'
-        + '.slider-3 .w-slider-arrow-right{right:0!important;left:auto!important;border-radius:10px 0 0 10px}'
+      st.textContent = '.slider-3 .w-slider-arrow-left,.slider-3 .w-slider-arrow-right{top:50%!important;bottom:auto!important;height:44px!important;width:44px!important;margin:-22px 0 0!important;'
+        + 'display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.5)!important;color:#1f2937!important;box-shadow:none;z-index:4}'
+        + '.slider-3 .w-slider-arrow-left{left:0!important;right:auto!important;border-radius:0 6px 6px 0}'
+        + '.slider-3 .w-slider-arrow-right{right:0!important;left:auto!important;border-radius:6px 0 0 6px}'
         + '.slider-3 .w-slider-arrow-left:hover,.slider-3 .w-slider-arrow-right:hover{background:#fff!important}'
         + '.slider-3 .w-icon-slider-left,.slider-3 .w-icon-slider-right{display:none}'
-        + '.slider-3 .bst-gal-chev{width:22px;height:22px;display:block}'
+        + '.slider-3 .bst-gal-chev{width:26px;height:26px;display:block;stroke-width:2}'
         + '.slider-3.bst-gal-one .w-slider-arrow-left,.slider-3.bst-gal-one .w-slider-arrow-right,.slider-3.bst-gal-one .bst-gal-count{display:none!important}'
         + '.bst-gal-count{position:absolute;right:10px;bottom:10px;z-index:4;padding:6px 12px;border-radius:999px;background:rgba(14,21,35,.8);color:#fff;'
         + 'font:600 13px/1 Montserrat,sans-serif;letter-spacing:.01em;pointer-events:none;font-variant-numeric:tabular-nums}'
