@@ -291,13 +291,14 @@
     if (!slider || !mask || slider.querySelector('.bst-gal-count')) return;
     if (!document.getElementById('bst-gal-css')) {
       var st = document.createElement('style');
+      /* 12/17: hover styles only where a real mouse hovers; on phones a tap left the arrow stuck solid white */
       /* 12/17 (Jason: arrows "a little much"): matched to CarGurus: 44px square, half see-through, no shadow, bigger thinner chevron */
       st.id = 'bst-gal-css';
       st.textContent = '.slider-3 .w-slider-arrow-left,.slider-3 .w-slider-arrow-right{top:50%!important;bottom:auto!important;height:44px!important;width:44px!important;margin:-22px 0 0!important;'
         + 'display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.5)!important;color:#1f2937!important;box-shadow:none;z-index:4}'
         + '.slider-3 .w-slider-arrow-left{left:0!important;right:auto!important;border-radius:0 6px 6px 0}'
         + '.slider-3 .w-slider-arrow-right{right:0!important;left:auto!important;border-radius:6px 0 0 6px}'
-        + '.slider-3 .w-slider-arrow-left:hover,.slider-3 .w-slider-arrow-right:hover{background:#fff!important}'
+        + '@media (hover:hover){.slider-3 .w-slider-arrow-left:hover,.slider-3 .w-slider-arrow-right:hover{background:rgba(255,255,255,.8)!important}}'
         + '.slider-3 .w-icon-slider-left,.slider-3 .w-icon-slider-right{display:none}'
         + '.slider-3 .bst-gal-chev{width:26px;height:26px;display:block;stroke-width:2}'
         + '.slider-3.bst-gal-one .w-slider-arrow-left,.slider-3.bst-gal-one .w-slider-arrow-right,.slider-3.bst-gal-one .bst-gal-count{display:none!important}'
@@ -305,7 +306,7 @@
         + 'font:600 13px/1 Montserrat,sans-serif;letter-spacing:.01em;pointer-events:none;font-variant-numeric:tabular-nums}'
         + '.bst-gal-share{position:absolute;top:10px;right:10px;z-index:5;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.94);'
         + 'color:#0E1523;box-shadow:0 1px 5px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}'
-        + '.bst-gal-share:hover{background:#fff}.bst-gal-share svg{width:22px;height:22px;display:block}'
+        + '@media (hover:hover){.bst-gal-share:hover{background:#fff}}.bst-gal-share svg{width:22px;height:22px;display:block}'
         + '.bst-gal-toast{position:absolute;top:62px;right:10px;z-index:5;padding:7px 12px;border-radius:8px;background:#0E1523;color:#fff;font:600 13px/1 Montserrat,sans-serif;'
         + 'opacity:0;transition:opacity .2s;pointer-events:none}.bst-gal-toast.on{opacity:1}';
       document.head.appendChild(st);
