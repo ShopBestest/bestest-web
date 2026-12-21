@@ -120,8 +120,8 @@
         '<div><label for="bstot-price">Car’s price</label><input id="bstot-price" inputmode="numeric" placeholder="$25,000" autocomplete="off"></div>' +
         '<div><label for="bstot-city">City where you’ll register it</label><select id="bstot-city">' + opts + '</select></div>' +
         '<div><label for="bstot-type">Type of car</label><select id="bstot-type">' +
-          '<option value="new-gas">Gas or hybrid, 4 model years old or newer</option>' +
-          '<option value="old-gas">Gas or hybrid, older than that</option>' +
+          '<option value="new-gas">Gas or hybrid, 4 years or newer</option>' +
+          '<option value="old-gas">Gas or hybrid, 5 years or older</option>' +
           '<option value="ev">Electric</option></select></div>' +
         '<div><label for="bstot-reg">Is the registration paid up?</label><select id="bstot-reg">' +
           '<option value="unsure">Not sure</option><option value="paid">Yes, it’s paid up</option><option value="due">No, it’s due or expired</option></select></div>' +
