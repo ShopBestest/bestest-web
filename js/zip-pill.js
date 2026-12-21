@@ -21,7 +21,7 @@
   var STORAGE_COVERAGE_SEEN = 'bst_coverage_notice_seen';
   // GA4 audience band, written whenever the visitor's location resolves and read by the
   // site-head gtag config on every later page load (user property `audience`). Bands are
-  // distance from Newport Coast: local <=COVERAGE_RADIUS_MI (60 mi from 12/9, 50 before), socal <=150 mi, us, or non_us (Worker ?geo
+  // distance from Newport Coast: local <=AUDIENCE_LOCAL_MI (60 mi from 12/9, 50 before; kept at 60 when the overlay went to 100 on 12/21), socal <=150 mi, us, or non_us (Worker ?geo
   // said the country is not US). Defines "locals vs the rest" from what the site itself
   // knows about the visitor instead of GA4's own IP city, which disagrees with Cloudflare's.
   var STORAGE_AUDIENCE = 'bst_audience';
@@ -38,7 +38,10 @@
   // 60 mi (was 50) on 12/9: Los Angeles hits at 51-60 mi grew from 2 to 6 a fortnight, the
   // trigger set in the 11/11 readout. The GA4 `local` band below uses the same radius, so
   // from 12/9 `local` means <=60 mi.
-  var COVERAGE_CENTER_LAT = 33.5943, COVERAGE_CENTER_LNG = -117.8334, COVERAGE_RADIUS_MI = 60;
+  // 100 mi (was 60) on 12/21 (Jason): LA and Inland Empire shoppers (60-80 mi, 67 of 461 overlays in 28 days) may
+  // well drive to OC for the right car, and some are OC phones on carrier IPs. The GA4 audience band no longer
+  // shares this constant: AUDIENCE_LOCAL_MI stays 60 so the local/socal split reads the same as before.
+  var COVERAGE_CENTER_LAT = 33.5943, COVERAGE_CENTER_LNG = -117.8334, COVERAGE_RADIUS_MI = 100, AUDIENCE_LOCAL_MI = 60;
 
   var PIN_SVG = '<svg class="bst-zip-pin" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
   var DETECT_PIN_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
@@ -163,7 +166,7 @@
   function audienceBand(lat, lng) {
     var mi = haversineMiles(lat, lng, COVERAGE_CENTER_LAT, COVERAGE_CENTER_LNG);
     if (isNaN(mi)) return null;
-    return mi <= COVERAGE_RADIUS_MI ? 'local' : (mi <= 150 ? 'socal' : 'us');
+    return mi <= AUDIENCE_LOCAL_MI ? 'local' : (mi <= 150 ? 'socal' : 'us');
   }
   function setAudience(band) {
     if (!band) return;
@@ -492,8 +495,15 @@
     ov.addEventListener('click', function(e) { if (e.target === ov) dismiss(); });
     return ov;
   }
+  // Only where a newcomer browses inventory without knowing it is all in Orange County: the homepage and the
+  // /used-cars search and class pages (12/21, Jason). Not car pages (they already say where the car is and how far
+  // away), not research articles (national readers; 260 of 461 overlays in 28 days), not model/year/info pages.
+  function overlayPage() {
+    var p = (location.pathname || '/').replace(/\/+$/, '') || '/';
+    return p === '/' || p === BROAD_PATH || p.indexOf(BROAD_PATH + '/') === 0;
+  }
   function maybeShowCoverageOverlay() {
-    if (getCityMode() || isCrawler()) return;
+    if (getCityMode() || isCrawler() || !overlayPage()) return;
     try { if (localStorage.getItem(STORAGE_COVERAGE_SEEN)) return; } catch (e) {}
     var ll = getCurrentLatLng();
     if (!ll || !isOutOfCoverage(ll.lat, ll.lng)) return;
