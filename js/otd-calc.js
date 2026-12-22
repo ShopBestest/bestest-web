@@ -154,7 +154,7 @@
         '<p class="bstot-over">That’s ' + money(r.over) + ' on top of the price.</p>' +
         '<div class="bstot-rows">' + rows + '</div>' + more +
         '<p class="bstot-fine">An estimate' + (fees.asof ? ' from ' + esc(fees.asof) + ' tax rates and DMV fees' : '') +
-        ', not a quote. A trade-in doesn’t lower the tax. Dealer add-ons and any electronic filing charge aren’t included.</p>';
+        ', not a quote. If the price you entered already includes the dealer’s doc fee, take ' + money(fees.doc * (1 + city.rate / 100)) + ' off. A trade-in doesn’t lower the tax. Dealer add-ons and any electronic filing charge aren’t included.</p>';
       if (!tracked && typeof window.gtag === 'function') {
         tracked = true;
         try { window.gtag('event', 'otd_calc_result', { tax_rate: city.rate.toFixed(2) }); } catch (e) {}
