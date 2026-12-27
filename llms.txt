@@ -12,6 +12,7 @@ Bestest is not an aggregator. Every model on the site clears a published curatio
 ## Use Bestest inside an AI assistant
 - [Bestest for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b0e3d7715ac819187dfaa9264d7bb32): Search the used cars for sale on Bestest in Orange County, compare listings side by side, find alternatives to a car or model, and get Bestest's verdict on models it doesn't list, inside ChatGPT. Inventory refreshes each morning.
 - [Bestest for Claude](https://claude.ai/directory/bestest): The same search, comparison, alternatives and verdicts inside Claude.
+- [Bestest connector (MCP)](https://bestest-mcp.sweet-paper-5a21.workers.dev/mcp): The same tools for any AI assistant that supports MCP connectors. Add this address as a custom connector. Read-only, no sign-in needed.
 
 ## Curated segments (the "best used" guides)
 - [Compact SUVs](https://shopbestest.com/used-cars/best-used-compact-suvs): Best used compact SUVs, with model-by-model reasoning and the models Bestest rejects.
