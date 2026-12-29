@@ -78,17 +78,46 @@
   // feed is in, onto server-kept and engine-built cards alike. window.BS_EV_PILL=false turns it off.
   var EV_PT=['BEV','EV'], evByHref=null;
   var EV_BOLT='<svg width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M6.6 0 0 7.4h4L3.4 13 11 5.2H6.4z" fill="currentColor"/></svg>';
+  // Hybrid marker (12/28, Jason: "build the pill, i'm thinking like the Electric one"): the same pill for hybrids and
+  // plug-in hybrids whose card name does not already say so (Sienna, Crown, Niro, Prius, RAV4 Prime, BMW 330e), since
+  // most hybrids carry "Hybrid" in the name. Left off the Land Cruiser (Jason: "lc is not a true hybrid") and the
+  // power-first trucks the naming rule leaves unlabeled. Skipped when every car in the result is a hybrid or plug-in
+  // (the Hybrids page, a Sienna page). Mild hybrids never get it. window.BS_HYBRID_PILL=false turns it off.
+  var HY_PT={'Hybrid':'Hybrid','HEV':'Hybrid','PHEV':'Plug-in hybrid'}, hyByHref=null;
+  var HY_SKIP=['Land Cruiser','Tundra','Tacoma','Sequoia','F-150'];
+  var HY_LEAF='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 11C1 4.9 4.9 1 11 1c0 6.1-3.9 10-10 10z" fill="currentColor"/></svg>';
+  function hybridLabel(d){
+    var label=HY_PT[d.powertrain];
+    if(!label||HY_SKIP.indexOf(d.model)!==-1)return '';
+    return /hybrid|plug-in/i.test(d.title||'')?'':label;
+  }
   function decorateEV(cards){
-    if(window.BS_EV_PILL===false||!feedReady)return;
-    if(evByHref===null){evByHref={};for(var n=0;n<allItems.length;n++){if(EV_PT.indexOf(allItems[n].powertrain)!==-1)evByHref[allItems[n].href]=true;}}
-    var mixed=false;
-    for(var f=0;f<filtered.length;f++){var pt=filtered[f].powertrain;if(pt&&EV_PT.indexOf(pt)===-1){mixed=true;break;}} // a blank powertrain is unknown, not gas
+    if(!feedReady)return;
+    var evOn=window.BS_EV_PILL!==false, hyOn=window.BS_HYBRID_PILL!==false;
+    if(!evOn&&!hyOn)return;
+    if(evByHref===null){
+      evByHref={};hyByHref={};
+      for(var n=0;n<allItems.length;n++){
+        var d=allItems[n];
+        if(EV_PT.indexOf(d.powertrain)!==-1)evByHref[d.href]=true;
+        else{var hl=hybridLabel(d);if(hl)hyByHref[d.href]=hl;}
+      }
+    }
+    var evMixed=false, hyMixed=false;
+    for(var f=0;f<filtered.length;f++){            // a blank powertrain is unknown, not gas
+      var pt=filtered[f].powertrain;if(!pt)continue;
+      if(EV_PT.indexOf(pt)===-1)evMixed=true;
+      if(!HY_PT[pt])hyMixed=true;
+      if(evMixed&&hyMixed)break;
+    }
     for(var i=0;i<cards.length;i++){
-      var c=cards[i], old=c.querySelector('.bs-ev'), want=mixed&&evByHref[cardHref(c)]===true;
-      if(old&&!want){old.parentNode.removeChild(old);continue;}
-      if(!want||old)continue;
+      var c=cards[i], old=c.querySelector('.bs-ev'), href=cardHref(c);
+      var text=evOn&&evMixed&&evByHref[href]===true?'Electric':(hyOn&&hyMixed&&hyByHref[href])||'';
+      if(old&&old.getAttribute('data-pt')!==text){old.parentNode.removeChild(old);old=null;}
+      if(!text||old)continue;
       var wrap=c.querySelector('.listing-image-wrapper');if(!wrap)continue;
-      var pill=document.createElement('span');pill.className='bs-ev';pill.innerHTML=EV_BOLT+' Electric';
+      var pill=document.createElement('span');pill.className='bs-ev';pill.setAttribute('data-pt',text);
+      pill.innerHTML=(text==='Electric'?EV_BOLT:HY_LEAF)+' '+text;
       wrap.appendChild(pill);
     }
   }
