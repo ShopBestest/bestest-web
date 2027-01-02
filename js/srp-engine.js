@@ -73,11 +73,11 @@
     }
   }
   // Certified label + one-tap Certified button + filter bar font (2027-01-02, Jason: "build both. while you're in the filter
-  // bar, ditch the serif font"). OFF until his go: BAR_V2 is 0. Preview with ?bstbar=1; ?bstbar=2 adds the cleanup he has
-  // not ruled on yet (Year menu that reaches the newest cars, phone menus kept on screen, one font, green Apply, one-line Clear all).
+  // bar, ditch the serif font"). ON at level 2 (his go 2027-01-02: "all live, including 2025"). ?bstbar=0 shows the old
+  // bar, ?bstbar=1 leaves out the cleanup (Year menu that reaches the newest cars, phone menus kept on screen, one font, green Apply, one-line Clear all).
   // window.BS_BAR_V2 sets it from a page. The label names the maker ("Toyota Certified") so it does not read as Bestest's
   // own approval; the feed's cpo flag is maker-certified only. Left off when every car in the result is certified.
-  var BAR_V2=(function(){var m=/[?&]bstbar=([012])\b/.exec(window.location.search);return m?+m[1]:(typeof window.BS_BAR_V2==='number'?window.BS_BAR_V2:0);})();
+  var BAR_V2=(function(){var m=/[?&]bstbar=([012])\b/.exec(window.location.search);return m?+m[1]:(typeof window.BS_BAR_V2==='number'?window.BS_BAR_V2:2);})();
   if(BAR_V2)(function(){
     var F="Montserrat,'Montserrat Fallback',sans-serif", css=
       ".bs-drop-title{font-family:"+F+"!important}"+
