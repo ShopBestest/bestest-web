@@ -493,6 +493,8 @@
       variantModel: l.variant_model || l.model || '', variantTrim: l.variant_trim || l.trim || '',
       segment: l.segment || '', price: l.price != null ? String(l.price) : '', dealer: dl.name || '',
       vin: l.vin || '', dealerPhone: dl.phone || '', certified: !!l.certified,
+      /* 1/1/27: the page's own word order, when the trim comes first ("CR-V Sport Hybrid", pipeline CRV_HYBRID_ORDER) */
+      trimFirst: l.variant_trim && l.short_name === [l.year, l.model, l.variant_trim, 'Hybrid'].join(' ') ? l.model + ' ' + l.variant_trim + ' Hybrid' : '',
       claim: (b.bestest && b.bestest.claim) || null,
       funnel: (b.bestest && b.bestest.funnel) || null
     };
@@ -714,7 +716,7 @@
     var v = vehicle();
     var dd = dataDiv();
     var shortName = (dd && [dd.year, dd.make, dd.variantModel].filter(Boolean).join(' ')) || v.title;
-    var longName  = (dd && [dd.certified ? 'Certified' : 'Used', dd.year, dd.make, dd.variantModel, dd.variantTrim].filter(Boolean).join(' ')) || v.title;
+    var longName  = (dd && [dd.certified ? 'Certified' : 'Used', dd.year, dd.make].concat(dd.trimFirst ? [dd.trimFirst] : [dd.variantModel, dd.variantTrim]).filter(Boolean).join(' ')) || v.title;
     var price  = (dd && dd.price) || v.price;
     var dealer = (dd && dd.dealer) || v.dealer;
     ctx = {

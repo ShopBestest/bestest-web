@@ -2293,6 +2293,10 @@
     function h1B(b) {
       var l = b.listing, h1 = document.querySelector('h1');
       if (!h1 || !l.variant_model || l.variant_model === l.model || h1.textContent.indexOf(l.variant_model) > -1) return;
+      /* 1/1/27: an H1 that already says the variant's word is right as served. Honda puts the trim first ("2024 Honda
+         CR-V Sport Hybrid", pipeline CRV_HYBRID_ORDER); without this the line below made it "CR-V Hybrid Sport Hybrid". */
+      var word = l.variant_model.indexOf(l.model + ' ') === 0 ? l.variant_model.slice(l.model.length) + ' ' : '';
+      if (word && (h1.textContent.replace(/\s+/g, ' ') + ' ').indexOf(word) > -1) return;
       h1.textContent = h1.textContent.replace(new RegExp('(^|\\s)' + l.model.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$)'), '$1' + l.variant_model);
     }
 
