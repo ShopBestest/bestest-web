@@ -72,6 +72,58 @@
       if(out.length)proofMap[a.getAttribute('href')]=out;
     }
   }
+  // Certified label + one-tap Certified button + filter bar font (2027-01-02, Jason: "build both. while you're in the filter
+  // bar, ditch the serif font"). OFF until his go: BAR_V2 is 0. Preview with ?bstbar=1; ?bstbar=2 adds the cleanup he has
+  // not ruled on yet (Year menu that reaches the newest cars, phone menus kept on screen, one font, green Apply, one-line Clear all).
+  // window.BS_BAR_V2 sets it from a page. The label names the maker ("Toyota Certified") so it does not read as Bestest's
+  // own approval; the feed's cpo flag is maker-certified only. Left off when every car in the result is certified.
+  var BAR_V2=(function(){var m=/[?&]bstbar=([012])\b/.exec(window.location.search);return m?+m[1]:(typeof window.BS_BAR_V2==='number'?window.BS_BAR_V2:0);})();
+  if(BAR_V2)(function(){
+    var F="Montserrat,'Montserrat Fallback',sans-serif", css=
+      ".bs-drop-title{font-family:"+F+"!important}"+
+      ".car-card .price.bs-haslabel{display:flex;justify-content:space-between;align-items:center;gap:8px}"+
+      ".bs-cert{display:inline-flex;align-items:center;gap:5px;min-width:0;font-family:"+F+";font-size:13px;line-height:1.2;font-weight:600;letter-spacing:0;color:#155539;text-align:left}"+
+      ".bs-cert svg{flex:none}"+
+      ".bs-pill.bs-toggle.bs-active{background:#e8f5ee;color:#155539;border-color:#217b49;font-weight:600}"+
+      ".bs-pill:focus-visible{outline:2px solid #217b49;outline-offset:2px}";
+    if(BAR_V2>1)css+=
+      ".bs-bar,.bs-bar button{font-family:"+F+"}"+
+      ".bs-pill,.bs-chip{font-size:12px;font-weight:600;line-height:18px;padding:8px 13px}"+
+      ".bs-clearall{font-size:12px;font-weight:600;text-decoration:underline}"+
+      ".bs-count{font-size:12px}"+
+      ".bs-opt{font-weight:500}.bs-opt input{accent-color:#217b49}"+
+      ".bs-apply{background:#217b49;font-weight:600}.bs-drop-title{letter-spacing:.04em}";
+    var st=document.createElement('style');st.textContent=css;(document.head||document.documentElement).appendChild(st);
+  })();
+  var CERT_SHIELD='<svg width="13" height="14" viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1 2 5v8c0 6 4.300 10 10 12 5.700-2 10-6 10-12V5z" fill="#217b49"/><path d="m7 13 3.500 3.500L17 9.500" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg>', certByHref=null;
+  function decorateCert(cards){
+    if(!BAR_V2||!feedReady)return;
+    if(certByHref===null){certByHref={};allItems.forEach(function(d){if(d.certified)certByHref[d.href]=d.make+' Certified';});}
+    var mixed=filtered.some(function(d){return !d.certified;});
+    for(var i=0;i<cards.length;i++){
+      var price=cards[i].querySelector('.price');if(!price)continue;
+      var old=price.querySelector('.bs-cert'), text=mixed&&certByHref[cardHref(cards[i])]||'';
+      if(old&&old.textContent!==text){price.removeChild(old);price.classList.remove('bs-haslabel');old=null;}
+      if(!text||old)continue;
+      var el=document.createElement('span');el.className='bs-cert';el.innerHTML=CERT_SHIELD+'<span>'+escHtml(text)+'</span>';
+      var amount=document.createElement('span');while(price.firstChild)amount.appendChild(price.firstChild);
+      price.appendChild(el);price.appendChild(amount);price.classList.add('bs-haslabel');
+    }
+  }
+  // Certified as a one-tap button: how many certified cars the other filters leave, hidden when there are none.
+  function certCount(){
+    var bodyVals=expandFilterValues(getFilterByKey('body_style'),state.body_style), ptVals=expandFilterValues(getFilterByKey('powertrain'),state.powertrain), n=0;
+    allItems.forEach(function(d){if(d.certified&&matchList(d.make,state.make)&&matchList(d.model,state.model)&&segMatch(d)&&matchList(d.body_type,bodyVals)&&matchList(d.powertrain,ptVals)&&matchRange(d.price,state.price)&&matchRange(d.miles,state.miles)&&matchList(d.year,state.year))n++;});
+    return n;
+  }
+  function updateCertButton(){
+    var b=document.getElementById('bsp-certified');if(!b||!BAR_V2)return;
+    var on=state.certified.length>0, n=feedReady?certCount():0, pw=b.closest('.bs-pw');
+    b.textContent='Certified'+(feedReady?' ('+fmt(n)+')':'')+(on?' \u2715':'');
+    b.classList.toggle('bs-active',on);b.setAttribute('aria-pressed',on?'true':'false');
+    if(pw)pw.classList.toggle('bs-hidden',feedReady&&!n&&!on);
+  }
+  function toggleCert(){bsLock=false;closeAll(true);state.certified=state.certified.length?[]:['cpo'];applyFilters();}
   // EV marker (12/28, Jason: "i like pill on photo"): a small "Electric" pill on the photo of battery-electric cars, so
   // they stand out on a mixed page. Skipped when every car in the current result is electric (the EVs page, a Tesla
   // or Ioniq 5 page, or the Electric filter), where it would say nothing. Drawn from the feed's powertrain, after the
@@ -181,6 +233,9 @@
   // Body-style label "Car" (formerly "Sedan") lumps sedans + hatchbacks + coupes + convertibles + targas on main pages.
   var MAIN_BODY=[{v:'SUV',match:['SUV','Wagon']},{v:'Car',match:['Sedan','Hatchback','Coupe','Convertible','Targa']},{v:'Truck',match:['Pickup']},{v:'Minivan',match:['Minivan']}];
   var MAIN_MODELS_BY_MAKE={Acura:['Integra','MDX','RDX','TLX'],Audi:['A4','A6','A7','A8','Q3','Q5','Q7','Q8','Q8 Sportback e-tron','e-tron GT'],BMW:['2 Series','3 Series','4 Series','5 Series','7 Series','8 Series','X1','X2','X3','X4','X5','X6','X7','iX'],Cadillac:['Escalade'],Chevrolet:['Bolt EUV','Silverado 1500','Suburban','Tahoe'],Ford:['Bronco','Expedition','F-150','Maverick','Mustang Mach-E'],GMC:['Sierra 1500','Yukon','Yukon XL'],Genesis:['G70','GV60','GV70','GV80'],Honda:['Accord','CR-V','Civic','HR-V','Odyssey','Passport','Pilot','Ridgeline'],Hyundai:['Elantra','Ioniq 5','Ioniq 6','Kona','Palisade','Santa Cruz','Santa Fe','Sonata','Tucson'],Infiniti:['QX60'],Jeep:['Gladiator'],Kia:['Carnival','EV6','EV9','K5','Niro','Seltos','Sorento','Soul','Sportage','Telluride'],Lexus:['ES','GX','IS','LS','LX','NX','RX','TX','UX'],Lincoln:['Navigator'],Mazda:['CX-30','CX-5','CX-50','CX-90','Mazda3'],'Mercedes-Benz':['CLE','E-Class','EQB','G-Class','GLA','GLB','GLC','GLE','GLS','S-Class','SL'],Nissan:['Altima','Ariya','Frontier'],Porsche:['Cayenne','Macan','Panamera','Taycan'],Ram:['1500'],Subaru:['Crosstrek','Forester','Legacy','Outback'],Tesla:['Model 3','Model S','Model Y'],Toyota:['4Runner','Camry','Corolla','Corolla Cross','Crown','Grand Highlander','Highlander','Prius','RAV4','Sequoia','Sienna','Tacoma','Tundra','Venza'],Volvo:['XC60']};
+  // The fixed list stopped at 2024 while 2025s were on the site (2027-01-02). Next year down to six back; hideEmpty drops
+  // the years with no cars, so the menu follows the feed and a shared ?year= link is never thrown away.
+  var YEAR_OPTS=(function(){if(BAR_V2<2)return [{v:'2024'},{v:'2023'},{v:'2022'},{v:'2021'}];var y=new Date().getFullYear()+1,o=[];for(var i=0;i<8;i++)o.push({v:String(y-i)});return o;})();
   var FILTERS=[];
   FILTERS.push({key:'segment',label:'Segment',col:1,opts:SEGMENT_OPTS});
   // hideEmpty: true on a filter hides options with zero matches in the current
@@ -201,7 +256,7 @@
     // Old 10k-band values in shared links are mapped onto these in LEGACY_PRICE.
     {key:'price',label:'Price',col:1,range:true,opts:[{v:'0-20000',label:'Under $20k'},{v:'20000-25000',label:'$20k – $25k'},{v:'25000-30000',label:'$25k – $30k'},{v:'30000-35000',label:'$30k – $35k'},{v:'35000-40000',label:'$35k – $40k'},{v:'40000-50000',label:'$40k – $50k'},{v:'50000-999999',label:'$50k+'}]},
     {key:'miles',label:'Mileage',col:1,range:true,opts:[{v:'0-20000',label:'Under 20k'},{v:'20000-30000',label:'20k – 30k'},{v:'30000-40000',label:'30k – 40k'},{v:'40000-50000',label:'40k – 50k'}]},
-    {key:'year',label:'Year',col:1,opts:[{v:'2024'},{v:'2023'},{v:'2022'},{v:'2021'}],hideEmpty:true},
+    {key:'year',label:'Year',col:1,opts:YEAR_OPTS,hideEmpty:true},
     // Manufacturer-certified only: the feed sets cpo=1 when Marketcheck flags the car
     // certified AND the dealer is franchised for its make (pipeline cpo_rules.py), so
     // a Ford store's "Blue Certified" Toyota doesn't count.
@@ -366,6 +421,7 @@
       // Segment SRPs use the chip row for model filtering, so make/model/body
       // pills are hidden there.
       if(IS_SRP&&(f.key==='make'||f.key==='model'||f.key==='body_style'))return '';
+      if(BAR_V2&&f.key==='certified')return '<div class="bs-pw"><button type="button" class="bs-pill bs-toggle" data-f="certified" id="bsp-certified" aria-pressed="false">Certified</button></div>';
       var optsHTML=f.opts.map(function(o){
         var lbl=o.label||o.v;
         var eg=o.eg?'<span class="bs-eg">e.g. '+o.eg+'</span>':'';
@@ -378,7 +434,7 @@
     var sortPillHTML=['<div class="bs-pw">','<div class="bs-pill" data-f="sort" id="bsp-sort">','Sort ',CHEVRON,'</div>','<div class="bs-drop" id="bsd-sort">','<p class="bs-drop-title">Sort by</p>','<div class="bs-opts bs-1col">'+sortOptsHTML+'</div>','<div class="bs-foot">','<button class="bs-reset" data-f="sort">Clear sort</button>','</div>','</div>','</div>'].join('');
     // Pill row: `Clear`/`all` (two lines, only while something is active), then the scope/shopper chips, then the pills.
     // Meta row: `{N} Bestest listings` left; zip-pill.js adds `📍 {City}` on the right. Nothing else.
-    return ['<div class="bs-bar" id="bs-bar">','<div class="bs-pills">','<button class="bs-clearall" id="bs-clearall" type="button" aria-label="Clear all filters">Clear<br>all</button>','<span class="bs-chips" id="bs-chips"></span>'+pillsHTML+sortPillHTML+'</div>','<div class="bs-meta">','<span class="bs-count" id="bs-count"></span>','</div>','</div>'].join('');
+    return ['<div class="bs-bar" id="bs-bar">','<div class="bs-pills">','<button class="bs-clearall" id="bs-clearall" type="button" aria-label="Clear all filters">'+(BAR_V2>1?'Clear all':'Clear<br>all')+'</button>','<span class="bs-chips" id="bs-chips"></span>'+pillsHTML+sortPillHTML+'</div>','<div class="bs-meta">','<span class="bs-count" id="bs-count"></span>','</div>','</div>'].join('');
   }
   function refilterPreservingState(){
     hasActiveQuery=isQueryActive();
@@ -599,6 +655,7 @@
     makeCardsClickable(cards);
     decorateProof(cards);
     decorateEV(cards);
+    decorateCert(cards);
     if(window.BestestDistance&&typeof window.BestestDistance.refresh==='function')window.BestestDistance.refresh();
     updateCount();updatePills();renderPag(mobile);
     try{document.dispatchEvent(new CustomEvent('bestest:render'));}catch(e){}   // bsx-band re-syncs its model chips
@@ -692,6 +749,7 @@
     var ck=chipKeys();
     FILTERS.forEach(function(f){
       var pill=document.getElementById('bsp-'+f.key);if(!pill)return;
+      if(BAR_V2&&f.key==='certified'){updateCertButton();return;}
       var n=state[f.key].length;
       var pw=pill.closest('.bs-pw');if(pw)pw.classList.toggle('bs-hidden',ck.indexOf(f.key)!==-1&&n>0);   // its chip is up: no 'Make · Toyota' duplicate
       pill.classList.toggle('bs-active',n>0);
@@ -705,7 +763,11 @@
       if(tn&&tn.nodeType===3){var found=null;for(var i=0;i<SORTS.length;i++){if(SORTS[i].v===sortKey){found=SORTS[i];break;}}tn.textContent=found?'Sort · '+found.short+' ':'Sort ';}
     }
   }
-  function positionDrop(drop,pill){var rect=pill.getBoundingClientRect();drop.style.top=rect.bottom+6+'px';drop.style.left=rect.left+'px';}
+  function positionDrop(drop,pill){
+    var rect=pill.getBoundingClientRect(), left=rect.left;
+    if(BAR_V2>1&&drop.offsetWidth)left=Math.max(12,Math.min(left,document.documentElement.clientWidth-drop.offsetWidth-12));
+    drop.style.top=rect.bottom+6+'px';drop.style.left=left+'px';
+  }
   function setup(){
     document.addEventListener('mousedown',function(e){
       if(e.isTrusted===false)return;
@@ -714,6 +776,7 @@
       if(pill){
         e.stopImmediatePropagation();
         var f=pill.dataset.f;
+        if(BAR_V2&&f==='certified'){e.preventDefault();toggleCert();return;}
         var drop=document.getElementById('bsd-'+f);
         var wasOpen=drop.classList.contains('bs-open');
         closeAll(true);
@@ -721,7 +784,7 @@
           if(f==='make')buildMakeDropdownContent();
           if(f==='model')buildModelDropdownContent();
           if(f!=='sort')updateDropdownAvailability(f);
-          positionDrop(drop,pill);drop.classList.add('bs-open');bsLock=true;
+          drop.classList.add('bs-open');positionDrop(drop,pill);bsLock=true;
           setTimeout(function(){bsLock=false;},300);
         }
         return;
@@ -758,6 +821,8 @@
       if(inBar)return;
       closeAll();
     },true);
+    // Keyboard on the Certified button (the mouse goes through mousedown above, like the rest of the bar).
+    if(BAR_V2)document.addEventListener('click',function(e){if(e.detail===0&&e.target.closest&&e.target.closest('#bsp-certified')){e.stopImmediatePropagation();toggleCert();}},true);
     window.addEventListener('popstate',function(){readURLParams();syncCheckboxesToState();refilterPreservingState();state.page=1;state.shown=MOBILE_PER_PAGE;render();});
     window.addEventListener('scroll',function(){var openDrop=document.querySelector('.bs-drop.bs-open');if(!openDrop)return;var f=openDrop.id.replace('bsd-','');var pill=document.getElementById('bsp-'+f);if(pill)positionDrop(openDrop,pill);},true);
     // A phone's address bar showing or hiding fires resize with the same width: nothing to re-lay-out.
