@@ -329,6 +329,12 @@
   // (Hybrid, Prime, Plug-in Hybrid) stays in the heading like on the server cards (TECH-NOTES Always 17,
   // webflow_push.ymm_heading, 11/14). When the variant sits inside the trim ("Limited HEV"), the longest leading run of
   // trim words that ends the name is cut. Falls back to year make model.
+  // 1/1/27: Honda names the CR-V hybrids trim first ("2024 Honda CR-V Sport Hybrid", pipeline CRV_HYBRID_ORDER). There the
+  // heading is the plain "2024 Honda CR-V" and the trim line reads "Sport Hybrid" (trim_names.card_trim); else the trim.
+  function cardTrim(d){
+    var ymm=(d.year+' '+d.make+' '+d.model).replace(/\s+/g,' ').trim(), t=String(d.title||'').replace(/\s+/g,' ').trim();
+    return d.trim&&t===ymm+' '+d.trim+' Hybrid'?d.trim+' Hybrid':d.trim;
+  }
   function cardHeading(d){
     var ymm=(d.year+' '+d.make+' '+d.model).replace(/\s+/g,' ').trim();
     var t=String(d.title||'').replace(/\s+/g,' ').trim(), w=String(d.trim||'').split(/\s+/).filter(Boolean);
@@ -346,7 +352,7 @@
         '</a>'+
         '<div class="car-listing-name-wrapper">'+
           '<h3 class="heading">'+escHtml(heading)+'</h3>'+
-          '<div class="div-block-10"><div class="text-block-2">'+escHtml(d.trim)+'</div><div class="text-block-14">•</div><div class="miles">'+escHtml(fmtMiles(d.miles))+'</div></div>'+
+          '<div class="div-block-10"><div class="text-block-2">'+escHtml(cardTrim(d))+'</div><div class="text-block-14">•</div><div class="miles">'+escHtml(fmtMiles(d.miles))+'</div></div>'+
           
           '<div class="price">'+escHtml(fmtPrice(d.price))+'</div>'+
           '<div class="div-block-11"><a href="'+escAttr(d.href)+'" aria-label="'+escAttr('See listing: '+full)+'" class="primary-button car-listing-button w-button">See listing</a><div class="text-block-7">'+BADGE_TEXT+'</div></div>'+
