@@ -79,7 +79,7 @@
   // bar, ?bstbar=1 leaves out the cleanup (Year menu that reaches the newest cars, phone menus kept on screen, one font, green Apply, one-line Clear all).
   // window.BS_BAR_V2 sets it from a page. The label names the maker ("Toyota Certified") so it does not read as Bestest's
   // own approval; the feed's cpo flag is maker-certified only. Left off when every car in the result is certified.
-  var BAR_V2=(function(){var m=/[?&]bstbar=([0123])\b/.exec(window.location.search);return m?+m[1]:(typeof window.BS_BAR_V2==='number'?window.BS_BAR_V2:2);})();
+  var BAR_V2=(function(){var m=/[?&]bstbar=([0123])\b/.exec(window.location.search);return m?+m[1]:(typeof window.BS_BAR_V2==='number'?window.BS_BAR_V2:3);})();
   if(BAR_V2)(function(){
     var F="Montserrat,'Montserrat Fallback',sans-serif", css=
       ".bs-drop-title{font-family:"+F+"!important}"+
@@ -301,7 +301,7 @@
   // so the filter/sort/availability code that calls getData() works unchanged.
   function getData(rec){return rec;}
   // ── Filter layout v3 (2027-01-02, Jason: "make segment the first regular filter maybe?", "Build it") ─────────
-  // OFF: BAR_V2 is 2 by default; ?bstbar=3 previews. What changes:
+  // LIVE 2027-01-02: BAR_V2 is 3 by default; ?bstbar=2 shows the bar it replaced. What changed:
   //   * the green segment strip (bsx-band) is hidden; its segment list is the first pill, "Type", and replaces Body Style
   //     (body_style links and pages keep working: their value shows as a chip);
   //   * phones get a top row, Filters (N) + Sort, that stays on screen while the list scrolls; desktop keeps its pill row
