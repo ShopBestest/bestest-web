@@ -30,12 +30,12 @@
   var CLD = 'https://res.cloudinary.com/dkhd5molz/image/fetch/';
   var SLIDE_TX = 'w_1200,c_limit,f_webp,q_auto';
 
-  /* 2027-01-02 (Jason: "build it off"): gallery photos 6+ straight from the dealer's image host. The nightly purge keeps
+  /* 2027-01-02 (Jason: "Turn it on"): gallery photos 6+ straight from the dealer's image host. The nightly purge keeps
      only photos 1-5 (purge_cloudinary_fetched.py KEEP_PHOTOS), so each later photo a shopper opens costs a paid
      Cloudinary re-fetch. Only hosts that served our page a right-sized photo in the 1/2 test are listed; any other host,
-     and any direct photo that fails, uses Cloudinary. GALLERY_DIRECT = false is the off switch; ?bstgal=direct
-     previews it on one page. */
-  var GALLERY_DIRECT = false;
+     and any direct photo that fails, uses Cloudinary. GALLERY_DIRECT = false is the off switch;
+     ?bstgal=direct still previews it on one page when off. */
+  var GALLERY_DIRECT = true;
   var DIRECT_FROM = 5; // zero-based: the sixth photo
   var DIRECT_HOSTS = ['vehicle-images.carscommerce.inc',
     'pictures.dealer.com',
